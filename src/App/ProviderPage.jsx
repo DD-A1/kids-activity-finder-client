@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { apiRequest } from "./api.js";
+import { API_URL, apiRequest } from "./api.js";
+
+const providerImageSrc = (url) => {
+  const value = String(url || "");
+  if (value.startsWith("/uploads/")) return `${API_URL}${value}`;
+  if (value.startsWith("https://") || value.startsWith("http://")) return value;
+  return "";
+};
 
 export default function ProviderPage({ onHome, onLogOut }) {
   const [providerType, setProviderType] = useState("ORGANIZATION");
@@ -152,6 +159,59 @@ export default function ProviderPage({ onHome, onLogOut }) {
       setEventAddress("");
       setEventPrice("");
       setMessage("Event submitted. Status: pending review.");
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
+
+  const uploadImage = async (event, activityId) => {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+
+    const form = event.currentTarget;
+    const file = form.elements.image.files?.[0];
+    const imageUrl = String(form.elements.image_url.value || "").trim();
+    if (file && imageUrl) {
+      setError("Choose an image file or paste an image URL, not both.");
+      return;
+    }
+    if (!file && !imageUrl) {
+      setError("Choose an image file or paste an image URL.");
+      return;
+    }
+    if (!form.elements.rights_confirmed.checked) {
+      setError(
+        "Confirm that you have the rights to this image and that it shows no identifiable child.",
+      );
+      return;
+    }
+
+    const body = new FormData();
+    if (file) body.append("image", file);
+    if (imageUrl) body.append("image_url", imageUrl);
+    body.append("rights_confirmed", "true");
+    const altText = String(form.elements.alt_text.value || "").trim();
+    if (altText) body.append("alt_text", altText);
+
+    try {
+      const data = await apiRequest(`/api/activities/${activityId}/image`, {
+        method: "POST",
+        body,
+      });
+      setActivities((current) =>
+        current.map((activity) =>
+          activity.id === activityId
+            ? {
+                ...activity,
+                image_url: data.image.image_url,
+                image_alt: data.image.image_alt,
+              }
+            : activity,
+        ),
+      );
+      form.reset();
+      setMessage("Image saved.");
     } catch (requestError) {
       setError(requestError.message);
     }
@@ -386,6 +446,12 @@ export default function ProviderPage({ onHome, onLogOut }) {
       <ul>
         {activities.map((activity) => (
           <li key={activity.id}>
+            {providerImageSrc(activity.image_url) ? (
+              <img
+                src={providerImageSrc(activity.image_url)}
+                alt={activity.image_alt || String(activity.title || "Activity")}
+              />
+            ) : null}
             {String(activity.title || "").toUpperCase()} (
             {activity.publication_status})
             <select
@@ -409,6 +475,37 @@ export default function ProviderPage({ onHome, onLogOut }) {
                 </option>
               ))}
             </select>
+            {approvedProvider ? (
+              <form onSubmit={(event) => uploadImage(event, activity.id)}>
+                <label>
+                  Image file
+                  <input
+                    type="file"
+                    name="image"
+                    accept="image/jpeg,image/png,image/webp"
+                  />
+                </label>
+                <label>
+                  Image URL
+                  <input name="image_url" placeholder="https://" />
+                </label>
+                <label>
+                  Alt text
+                  <input name="alt_text" />
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    name="rights_confirmed"
+                    value="true"
+                    required
+                  />
+                  I have the rights to this image. It shows the place or
+                  materials, and no identifiable child.
+                </label>
+                <button type="submit">Save image</button>
+              </form>
+            ) : null}
           </li>
         ))}
       </ul>
