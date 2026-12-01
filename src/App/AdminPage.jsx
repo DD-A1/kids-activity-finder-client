@@ -19,6 +19,7 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
   const canSeeRoles = rank >= rankOf.super_admin;
   const [providers, setProviders] = useState([]);
   const [activities, setActivities] = useState([]);
+  const [events, setEvents] = useState([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -31,6 +32,9 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
     if (canReviewActivities) {
       apiRequest("/api/activities/pending")
         .then((data) => setActivities(data.activities || []))
+        .catch((requestError) => setError(requestError.message));
+      apiRequest("/api/events/pending")
+        .then((data) => setEvents(data.events || []))
         .catch((requestError) => setError(requestError.message));
     }
   };
@@ -47,7 +51,11 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
         method: "PATCH",
         body: JSON.stringify({ approval_status: approvalStatus }),
       });
-      setMessage(approvalStatus === "APPROVED" ? "Provider approved." : "Provider rejected.");
+      setMessage(
+        approvalStatus === "APPROVED"
+          ? "Provider approved."
+          : "Provider rejected.",
+      );
       loadQueues();
     } catch (requestError) {
       setError(requestError.message);
@@ -62,7 +70,30 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
         method: "PATCH",
         body: JSON.stringify({ publication_status: publicationStatus }),
       });
-      setMessage(publicationStatus === "PUBLISHED" ? "Activity published." : "Activity rejected.");
+      setMessage(
+        publicationStatus === "PUBLISHED"
+          ? "Activity published."
+          : "Activity rejected.",
+      );
+      loadQueues();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
+
+  const reviewEvent = async (eventId, publicationStatus) => {
+    setError("");
+    setMessage("");
+    try {
+      await apiRequest(`/api/events/${eventId}/review`, {
+        method: "PATCH",
+        body: JSON.stringify({ publication_status: publicationStatus }),
+      });
+      setMessage(
+        publicationStatus === "PUBLISHED"
+          ? "Event published."
+          : "Event rejected.",
+      );
       loadQueues();
     } catch (requestError) {
       setError(requestError.message);
@@ -73,8 +104,12 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
     <main>
       <h1>Staff workspace</h1>
       <p>Your roles: {roles.join(", ") || "none"}</p>
-      <button type="button" onClick={onHome}>Home</button>
-      <button type="button" onClick={onLogOut}>Log out</button>
+      <button type="button" onClick={onHome}>
+        Home
+      </button>
+      <button type="button" onClick={onLogOut}>
+        Log out
+      </button>
       {message ? <p>{message}</p> : null}
       {error ? <p>{error}</p> : null}
 
@@ -85,10 +120,41 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
             {activities.map((activity) => (
               <li key={activity.id}>
                 {String(activity.title || "").toUpperCase()}
-                <button type="button" onClick={() => reviewActivity(activity.id, "PUBLISHED")}>
+                <button
+                  type="button"
+                  onClick={() => reviewActivity(activity.id, "PUBLISHED")}
+                >
                   Publish
                 </button>
-                <button type="button" onClick={() => reviewActivity(activity.id, "REJECTED")}>
+                <button
+                  type="button"
+                  onClick={() => reviewActivity(activity.id, "REJECTED")}
+                >
+                  Reject
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {canReviewActivities ? (
+        <section>
+          <h2>Events waiting for review</h2>
+          <ul>
+            {events.map((eventItem) => (
+              <li key={eventItem.id}>
+                {String(eventItem.title || "").toUpperCase()}
+                <button
+                  type="button"
+                  onClick={() => reviewEvent(eventItem.id, "PUBLISHED")}
+                >
+                  Publish
+                </button>
+                <button
+                  type="button"
+                  onClick={() => reviewEvent(eventItem.id, "REJECTED")}
+                >
                   Reject
                 </button>
               </li>
@@ -103,11 +169,18 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
           <ul>
             {providers.map((provider) => (
               <li key={provider.id}>
-                {String(provider.display_name || "").toUpperCase()} ({provider.contact_email || provider.contact_phone})
-                <button type="button" onClick={() => reviewProvider(provider.id, "APPROVED")}>
+                {String(provider.display_name || "").toUpperCase()} (
+                {provider.contact_email || provider.contact_phone})
+                <button
+                  type="button"
+                  onClick={() => reviewProvider(provider.id, "APPROVED")}
+                >
                   Approve
                 </button>
-                <button type="button" onClick={() => reviewProvider(provider.id, "REJECTED")}>
+                <button
+                  type="button"
+                  onClick={() => reviewProvider(provider.id, "REJECTED")}
+                >
                   Reject
                 </button>
               </li>
@@ -119,7 +192,10 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
       {canSeeRoles ? (
         <section>
           <h2>Role assignment</h2>
-          <p>Super admin only. Roles are still granted in the database, using the role assignment notes.</p>
+          <p>
+            Super admin only. Roles are still granted in the database, using the
+            role assignment notes.
+          </p>
         </section>
       ) : null}
     </main>

@@ -12,11 +12,14 @@ export default function HouseholdPage({ onHome, onLogOut }) {
   const [editDisplayName, setEditDisplayName] = useState("");
   const [editDateOfBirth, setEditDateOfBirth] = useState("");
   const [activities, setActivities] = useState([]);
+  const [events, setEvents] = useState([]);
   const [categories, setCategories] = useState([]);
   const [section, setSection] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [ageMonths, setAgeMonths] = useState("");
+  const [ageValue, setAgeValue] = useState("");
+  const [ageUnit, setAgeUnit] = useState("years");
   const [location, setLocation] = useState("");
+  const [places, setPlaces] = useState([]);
   const [favorites, setFavorites] = useState([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -36,14 +39,56 @@ export default function HouseholdPage({ onHome, onLogOut }) {
   }, []);
 
   useEffect(() => {
+    if (section === "events") return;
     const params = new URLSearchParams();
+    const ageMonths =
+      ageValue === ""
+        ? ""
+        : String(
+            ageUnit === "years" ? Number(ageValue) * 12 : Number(ageValue),
+          );
     if (categoryId) params.set("category_id", categoryId);
-    if (ageMonths !== "") params.set("age_months", ageMonths);
+    if (ageMonths !== "" && !Number.isNaN(Number(ageMonths)))
+      params.set("age_months", ageMonths);
     if (location.trim()) params.set("location", location.trim());
     apiRequest(`/api/activities/published?${params.toString()}`)
       .then((data) => setActivities(data.activities || []))
       .catch((requestError) => setError(requestError.message));
-  }, [categoryId, ageMonths, location]);
+  }, [section, categoryId, ageValue, ageUnit, location]);
+
+  useEffect(() => {
+    if (section !== "events" || !categoryId) {
+      setEvents([]);
+      return;
+    }
+    const params = new URLSearchParams();
+    const ageMonths =
+      ageValue === ""
+        ? ""
+        : String(
+            ageUnit === "years" ? Number(ageValue) * 12 : Number(ageValue),
+          );
+    params.set("category_id", categoryId);
+    if (ageMonths !== "" && !Number.isNaN(Number(ageMonths)))
+      params.set("age_months", ageMonths);
+    if (location.trim()) params.set("location", location.trim());
+    apiRequest(`/api/events/published?${params.toString()}`)
+      .then((data) => setEvents(data.events || []))
+      .catch((requestError) => setError(requestError.message));
+  }, [section, categoryId, ageValue, ageUnit, location]);
+
+  useEffect(() => {
+    const query = location.trim();
+    if (query.length < 2) {
+      setPlaces([]);
+      return;
+    }
+    const path =
+      section === "events" ? "/api/events/places" : "/api/activities/places";
+    apiRequest(`${path}?q=${encodeURIComponent(query)}`)
+      .then((data) => setPlaces(data.places || []))
+      .catch(() => setPlaces([]));
+  }, [location, section]);
 
   const addChild = async (event) => {
     event.preventDefault();
@@ -93,7 +138,9 @@ export default function HouseholdPage({ onHome, onLogOut }) {
         }),
       });
       setChildren((current) =>
-        current.map((child) => (child.id === data.child.id ? data.child : child)),
+        current.map((child) =>
+          child.id === data.child.id ? data.child : child,
+        ),
       );
       setEditingId(null);
       setMessage("Child profile updated.");
@@ -121,12 +168,18 @@ export default function HouseholdPage({ onHome, onLogOut }) {
   return (
     <main>
       <h1>Your children</h1>
-      <button type="button" onClick={onHome}>Home</button>
-      <button type="button" onClick={onLogOut}>Log out</button>
+      <button type="button" onClick={onHome}>
+        Home
+      </button>
+      <button type="button" onClick={onLogOut}>
+        Log out
+      </button>
       <h2>Saved favorites</h2>
       <ul>
         {favorites.map((activity) => (
-          <li key={`saved-${activity.id}`}>{String(activity.title || "").toUpperCase()}</li>
+          <li key={`saved-${activity.id}`}>
+            {String(activity.title || "").toUpperCase()}
+          </li>
         ))}
       </ul>
       <ul>
@@ -135,9 +188,33 @@ export default function HouseholdPage({ onHome, onLogOut }) {
         ))}
       </ul>
       <nav>
-        <button type="button" onClick={() => { setSection("all"); setCategoryId(""); }}>All</button>
-        <button type="button" onClick={() => { setSection("activities"); setCategoryId(""); }}>Activities</button>
-        <button type="button" onClick={() => { setSection("events"); setCategoryId(""); }}>Events</button>
+        <button
+          type="button"
+          onClick={() => {
+            setSection("all");
+            setCategoryId("");
+          }}
+        >
+          All
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSection("activities");
+            setCategoryId("");
+          }}
+        >
+          Activities
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSection("events");
+            setCategoryId("");
+          }}
+        >
+          Events
+        </button>
       </nav>
       {section ? (
         <label>
@@ -155,27 +232,105 @@ export default function HouseholdPage({ onHome, onLogOut }) {
           </select>
         </label>
       ) : null}
-      {section && section !== "all" && !categoryId ? <p>Choose a category.</p> : null}
+      {section && section !== "all" && !categoryId ? (
+        <p>Choose a category.</p>
+      ) : null}
       {section === "events" && categoryId ? (
         <>
           <h2>Events</h2>
-          <p>Public events in this category will show here.</p>
+          <form onSubmit={(event) => event.preventDefault()}>
+            <label>
+              Age
+              <input
+                value={ageValue}
+                onChange={(event) => setAgeValue(event.target.value)}
+              />
+              <select
+                value={ageUnit}
+                onChange={(event) => setAgeUnit(event.target.value)}
+              >
+                <option value="months">months</option>
+                <option value="years">years</option>
+              </select>
+            </label>
+            <label>
+              City, ZIP, or address
+              <input
+                value={location}
+                placeholder="Start typing a city, ZIP, or street"
+                onChange={(event) => setLocation(event.target.value)}
+              />
+            </label>
+            {places.length > 0 ? (
+              <ul>
+                {places.map((place) => (
+                  <li key={place}>
+                    <button type="button" onClick={() => setLocation(place)}>
+                      {place}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </form>
+          {events.length === 0 ? (
+            <p>No published events in this view.</p>
+          ) : null}
+          <ul>
+            {events.map((eventItem) => (
+              <li key={eventItem.id}>
+                {String(eventItem.title || "").toUpperCase()}
+                {eventItem.event_date ? ` · ${eventItem.event_date}` : ""}
+                {eventItem.is_free
+                  ? " · Free"
+                  : ` · $${eventItem.price_amount}`}
+              </li>
+            ))}
+          </ul>
         </>
       ) : null}
-      {!section || section === "events" || (section === "activities" && !categoryId) ? null : (
+      {!section ||
+      section === "events" ||
+      (section === "activities" && !categoryId) ? null : (
         <>
-          <h2>Activities</h2>
           <form onSubmit={(event) => event.preventDefault()}>
-              <label>
-                Age in months
-                <input value={ageMonths} onChange={(event) => setAgeMonths(event.target.value)} />
-              </label>
-              <label>
-                Location
-                <input value={location} onChange={(event) => setLocation(event.target.value)} />
-              </label>
+            <label>
+              Age
+              <input
+                value={ageValue}
+                onChange={(event) => setAgeValue(event.target.value)}
+              />
+              <select
+                value={ageUnit}
+                onChange={(event) => setAgeUnit(event.target.value)}
+              >
+                <option value="months">months</option>
+                <option value="years">years</option>
+              </select>
+            </label>
+            <label>
+              City, ZIP, or address
+              <input
+                value={location}
+                placeholder="Start typing a city, ZIP, or street"
+                onChange={(event) => setLocation(event.target.value)}
+              />
+            </label>
+            {places.length > 0 ? (
+              <ul>
+                {places.map((place) => (
+                  <li key={place}>
+                    <button type="button" onClick={() => setLocation(place)}>
+                      {place}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </form>
-          {activities.length === 0 ? <p>No published activities in this view.</p> : null}
+          {activities.length === 0 ? (
+            <p>No published activities in this view.</p>
+          ) : null}
           <ul>
             {activities.map((activity) => (
               <li key={activity.id}>
@@ -184,7 +339,9 @@ export default function HouseholdPage({ onHome, onLogOut }) {
                 <button
                   type="button"
                   onClick={() => {
-                    apiRequest(`/api/activities/${activity.id}/favorite`, { method: "POST" })
+                    apiRequest(`/api/activities/${activity.id}/favorite`, {
+                      method: "POST",
+                    })
                       .then(() => apiRequest("/api/activities/favorites"))
                       .then((data) => setFavorites(data.favorites || []))
                       .catch((requestError) => setError(requestError.message));

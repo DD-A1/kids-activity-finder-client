@@ -10,6 +10,7 @@ export default function ProviderPage({ onHome, onLogOut }) {
   const [contactPhone, setContactPhone] = useState("");
   const [applications, setApplications] = useState([]);
   const [activities, setActivities] = useState([]);
+  const [events, setEvents] = useState([]);
   const [activityTitle, setActivityTitle] = useState("");
   const [activityFormat, setActivityFormat] = useState("IN_PERSON");
   const [categories, setCategories] = useState([]);
@@ -19,6 +20,13 @@ export default function ProviderPage({ onHome, onLogOut }) {
   const [maximumAge, setMaximumAge] = useState("");
   const [isFree, setIsFree] = useState(true);
   const [priceAmount, setPriceAmount] = useState("");
+  const [eventTitle, setEventTitle] = useState("");
+  const [eventCategoryId, setEventCategoryId] = useState("");
+  const [eventSummary, setEventSummary] = useState("");
+  const [eventDate, setEventDate] = useState("");
+  const [eventAddress, setEventAddress] = useState("");
+  const [eventIsFree, setEventIsFree] = useState(true);
+  const [eventPrice, setEventPrice] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -32,6 +40,9 @@ export default function ProviderPage({ onHome, onLogOut }) {
     apiRequest("/api/activities/mine")
       .then((data) => setActivities(data.activities || []))
       .catch(() => setActivities([]));
+    apiRequest("/api/events/mine")
+      .then((data) => setEvents(data.events || []))
+      .catch(() => setEvents([]));
   }, []);
 
   const submitApplication = async (event) => {
@@ -68,9 +79,13 @@ export default function ProviderPage({ onHome, onLogOut }) {
     setError("");
     setMessage("");
 
-    const approved = applications.find((provider) => provider.approval_status === "APPROVED");
+    const approved = applications.find(
+      (provider) => provider.approval_status === "APPROVED",
+    );
     if (!approved) {
-      setError("An approved provider is required before an activity can be submitted.");
+      setError(
+        "An approved provider is required before an activity can be submitted.",
+      );
       return;
     }
 
@@ -101,7 +116,50 @@ export default function ProviderPage({ onHome, onLogOut }) {
     }
   };
 
-  const approvedProvider = applications.find((provider) => provider.approval_status === "APPROVED");
+  const submitEvent = async (event) => {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+
+    const approved = applications.find(
+      (provider) => provider.approval_status === "APPROVED",
+    );
+    if (!approved) {
+      setError(
+        "An approved provider is required before an event can be submitted.",
+      );
+      return;
+    }
+
+    try {
+      const data = await apiRequest("/api/events", {
+        method: "POST",
+        body: JSON.stringify({
+          provider_id: approved.id,
+          title: eventTitle,
+          short_description: eventSummary,
+          category_id: eventCategoryId,
+          event_date: eventDate,
+          address_line_1: eventAddress,
+          is_free: eventIsFree,
+          price_amount: eventPrice,
+        }),
+      });
+      setEvents((current) => [data.event, ...current]);
+      setEventTitle("");
+      setEventSummary("");
+      setEventDate("");
+      setEventAddress("");
+      setEventPrice("");
+      setMessage("Event submitted. Status: pending review.");
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
+
+  const approvedProvider = applications.find(
+    (provider) => provider.approval_status === "APPROVED",
+  );
 
   return (
     <main>
@@ -124,7 +182,9 @@ export default function ProviderPage({ onHome, onLogOut }) {
             onChange={(event) => setProviderType(event.target.value)}
           >
             <option value="ORGANIZATION">Organization</option>
-            <option value="INDEPENDENT_INSTRUCTOR">Independent instructor</option>
+            <option value="INDEPENDENT_INSTRUCTOR">
+              Independent instructor
+            </option>
           </select>
         </label>
         <label>
@@ -171,99 +231,201 @@ export default function ProviderPage({ onHome, onLogOut }) {
       <ul>
         {applications.map((provider) => (
           <li key={provider.id}>
-            {String(provider.display_name || "").toUpperCase()} ({provider.approval_status})
+            {String(provider.display_name || "").toUpperCase()} (
+            {provider.approval_status})
           </li>
         ))}
       </ul>
       {approvedProvider ? (
-        <form onSubmit={submitActivity}>
-          <h2>Submit an activity</h2>
-          <label>
-            Title
-            <input
-              value={activityTitle}
-              onChange={(event) => setActivityTitle(event.target.value)}
-              required
-            />
-          </label>
-          <label>
-            Format
-            <select
-              value={activityFormat}
-              onChange={(event) => setActivityFormat(event.target.value)}
-            >
-              <option value="IN_PERSON">In person</option>
-              <option value="ONLINE">Online</option>
-              <option value="HYBRID">Hybrid</option>
-            </select>
-          </label>
-          <label>
-            Category
-            <select
-              value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
-              required
-            >
-              <option value="">Choose a category</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.category_name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Short description
-            <input
-              value={activitySummary}
-              onChange={(event) => setActivitySummary(event.target.value)}
-            />
-          </label>
-          <label>
-            Minimum age in months
-            <input
-              value={minimumAge}
-              onChange={(event) => setMinimumAge(event.target.value)}
-            />
-          </label>
-          <label>
-            Maximum age in months
-            <input
-              value={maximumAge}
-              onChange={(event) => setMaximumAge(event.target.value)}
-            />
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={isFree}
-              onChange={(event) => setIsFree(event.target.checked)}
-            />
-            Free
-          </label>
-          {isFree ? null : (
+        <>
+          <form onSubmit={submitActivity}>
+            <h2>Submit an activity</h2>
             <label>
-              Price
+              Title
               <input
-                value={priceAmount}
-                onChange={(event) => setPriceAmount(event.target.value)}
+                value={activityTitle}
+                onChange={(event) => setActivityTitle(event.target.value)}
+                required
               />
             </label>
-          )}
-          <button type="submit">Submit activity</button>
-        </form>
+            <label>
+              Format
+              <select
+                value={activityFormat}
+                onChange={(event) => setActivityFormat(event.target.value)}
+              >
+                <option value="IN_PERSON">In person</option>
+                <option value="ONLINE">Online</option>
+                <option value="HYBRID">Hybrid</option>
+              </select>
+            </label>
+            <label>
+              Category
+              <select
+                value={categoryId}
+                onChange={(event) => setCategoryId(event.target.value)}
+                required
+              >
+                <option value="">Choose a category</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.category_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Short description
+              <input
+                value={activitySummary}
+                onChange={(event) => setActivitySummary(event.target.value)}
+              />
+            </label>
+            <label>
+              Minimum age in months
+              <input
+                value={minimumAge}
+                onChange={(event) => setMinimumAge(event.target.value)}
+              />
+            </label>
+            <label>
+              Maximum age in months
+              <input
+                value={maximumAge}
+                onChange={(event) => setMaximumAge(event.target.value)}
+              />
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={isFree}
+                onChange={(event) => setIsFree(event.target.checked)}
+              />
+              Free
+            </label>
+            {isFree ? null : (
+              <label>
+                Price
+                <input
+                  value={priceAmount}
+                  onChange={(event) => setPriceAmount(event.target.value)}
+                />
+              </label>
+            )}
+            <button type="submit">Submit activity</button>
+          </form>
+          <form onSubmit={submitEvent}>
+            <h2>Submit an event</h2>
+            <label>
+              Title
+              <input
+                value={eventTitle}
+                onChange={(event) => setEventTitle(event.target.value)}
+                required
+              />
+            </label>
+            <label>
+              Category
+              <select
+                value={eventCategoryId}
+                onChange={(event) => setEventCategoryId(event.target.value)}
+                required
+              >
+                <option value="">Choose a category</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.category_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Short description
+              <input
+                value={eventSummary}
+                onChange={(event) => setEventSummary(event.target.value)}
+              />
+            </label>
+            <label>
+              Event date
+              <input
+                type="date"
+                value={eventDate}
+                onChange={(event) => setEventDate(event.target.value)}
+                required
+              />
+            </label>
+            <label>
+              City, ZIP, or address
+              <input
+                value={eventAddress}
+                onChange={(event) => setEventAddress(event.target.value)}
+              />
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={eventIsFree}
+                onChange={(event) => setEventIsFree(event.target.checked)}
+              />
+              Free
+            </label>
+            {eventIsFree ? null : (
+              <label>
+                Price
+                <input
+                  value={eventPrice}
+                  onChange={(event) => setEventPrice(event.target.value)}
+                />
+              </label>
+            )}
+            <button type="submit">Submit event</button>
+          </form>
+        </>
       ) : null}
       <ul>
         {activities.map((activity) => (
           <li key={activity.id}>
-            {String(activity.title || "").toUpperCase()} ({activity.publication_status})
+            {String(activity.title || "").toUpperCase()} (
+            {activity.publication_status})
             <select
               defaultValue=""
               onChange={(event) => {
                 if (!event.target.value) return;
                 apiRequest(`/api/activities/${activity.id}/category`, {
                   method: "PATCH",
-                  body: JSON.stringify({ category_id: Number(event.target.value) }),
+                  body: JSON.stringify({
+                    category_id: Number(event.target.value),
+                  }),
+                })
+                  .then(() => setMessage("Category saved."))
+                  .catch((requestError) => setError(requestError.message));
+              }}
+            >
+              <option value="">Set category</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.category_name}
+                </option>
+              ))}
+            </select>
+          </li>
+        ))}
+      </ul>
+      <h2>Submitted events</h2>
+      <ul>
+        {events.map((eventItem) => (
+          <li key={eventItem.id}>
+            {String(eventItem.title || "").toUpperCase()} ({eventItem.status})
+            <select
+              defaultValue=""
+              onChange={(event) => {
+                if (!event.target.value) return;
+                apiRequest(`/api/events/${eventItem.id}/category`, {
+                  method: "PATCH",
+                  body: JSON.stringify({
+                    category_id: Number(event.target.value),
+                  }),
                 })
                   .then(() => setMessage("Category saved."))
                   .catch((requestError) => setError(requestError.message));
