@@ -2,6 +2,47 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "./api.js";
 import { formatChild } from "./formatChild.js";
 
+const reviewsOf = (item) => (Array.isArray(item.reviews) ? item.reviews : []);
+
+const fillDraft = (current, items, field) => {
+  const next = { ...current };
+  for (const item of items) {
+    if (next[item.id] !== undefined) continue;
+    const mine = reviewsOf(item).find((review) => review.mine);
+    if (!mine) continue;
+    next[item.id] =
+      field === "rating" ? String(mine.rating) : mine.review_text || "";
+  }
+  return next;
+};
+
+function ReportForm({ reason, text, onReason, onText, onSubmit, onClose }) {
+  return (
+    <form onSubmit={onSubmit}>
+      <label>
+        Reason
+        <select
+          value={reason}
+          onChange={(event) => onReason(event.target.value)}
+        >
+          <option value="inaccurate">Inaccurate</option>
+          <option value="inappropriate">Inappropriate</option>
+          <option value="safety">Safety concern</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <label>
+        Details
+        <input value={text} onChange={(event) => onText(event.target.value)} />
+      </label>
+      <button type="submit">Submit report</button>
+      <button type="button" onClick={onClose}>
+        Cancel
+      </button>
+    </form>
+  );
+}
+
 export default function HouseholdPage({ onHome, onLogOut }) {
   const [children, setChildren] = useState([]);
   const [firstName, setFirstName] = useState("");
@@ -21,6 +62,17 @@ export default function HouseholdPage({ onHome, onLogOut }) {
   const [location, setLocation] = useState("");
   const [places, setPlaces] = useState([]);
   const [favorites, setFavorites] = useState([]);
+  const [eventFavorites, setEventFavorites] = useState([]);
+  const [listVersion, setListVersion] = useState(0);
+  const [ratings, setRatings] = useState({});
+  const [comments, setComments] = useState({});
+  const [attested, setAttested] = useState({});
+  const [eventRatings, setEventRatings] = useState({});
+  const [eventComments, setEventComments] = useState({});
+  const [eventAttested, setEventAttested] = useState({});
+  const [reportTarget, setReportTarget] = useState(null);
+  const [reportReason, setReportReason] = useState("inaccurate");
+  const [reportText, setReportText] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -35,6 +87,10 @@ export default function HouseholdPage({ onHome, onLogOut }) {
 
     apiRequest("/api/activities/favorites")
       .then((data) => setFavorites(data.favorites || []))
+      .catch((requestError) => setError(requestError.message));
+
+    apiRequest("/api/events/favorites")
+      .then((data) => setEventFavorites(data.favorites || []))
       .catch((requestError) => setError(requestError.message));
   }, []);
 
@@ -52,9 +108,14 @@ export default function HouseholdPage({ onHome, onLogOut }) {
       params.set("age_months", ageMonths);
     if (location.trim()) params.set("location", location.trim());
     apiRequest(`/api/activities/published?${params.toString()}`)
-      .then((data) => setActivities(data.activities || []))
+      .then((data) => {
+        const next = data.activities || [];
+        setActivities(next);
+        setRatings((current) => fillDraft(current, next, "rating"));
+        setComments((current) => fillDraft(current, next, "review_text"));
+      })
       .catch((requestError) => setError(requestError.message));
-  }, [section, categoryId, ageValue, ageUnit, location]);
+  }, [section, categoryId, ageValue, ageUnit, location, listVersion]);
 
   useEffect(() => {
     if (section !== "events" || !categoryId) {
@@ -73,9 +134,14 @@ export default function HouseholdPage({ onHome, onLogOut }) {
       params.set("age_months", ageMonths);
     if (location.trim()) params.set("location", location.trim());
     apiRequest(`/api/events/published?${params.toString()}`)
-      .then((data) => setEvents(data.events || []))
+      .then((data) => {
+        const next = data.events || [];
+        setEvents(next);
+        setEventRatings((current) => fillDraft(current, next, "rating"));
+        setEventComments((current) => fillDraft(current, next, "review_text"));
+      })
       .catch((requestError) => setError(requestError.message));
-  }, [section, categoryId, ageValue, ageUnit, location]);
+  }, [section, categoryId, ageValue, ageUnit, location, listVersion]);
 
   useEffect(() => {
     const query = location.trim();
@@ -165,9 +231,86 @@ export default function HouseholdPage({ onHome, onLogOut }) {
     }
   };
 
+  const saveReview = async (
+    event,
+    path,
+    mine,
+    rating,
+    comment,
+    experienceAttested,
+  ) => {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    try {
+      await apiRequest(path, {
+        method: mine ? "PATCH" : "POST",
+        body: JSON.stringify({
+          rating: Number(rating),
+          review_text: comment || "",
+          experience_attested: Boolean(experienceAttested),
+        }),
+      });
+      setMessage(mine ? "Review updated." : "Review saved.");
+      setListVersion((current) => current + 1);
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
+
+  const openReport = (target) => {
+    setReportTarget(target);
+    setReportReason("inaccurate");
+    setReportText("");
+    setError("");
+    setMessage("");
+  };
+
+  const submitReport = async (event) => {
+    event.preventDefault();
+    if (!reportTarget) return;
+    setError("");
+    setMessage("");
+    const path =
+      reportTarget.type === "review"
+        ? `/api/reports/reviews/${reportTarget.id}`
+        : `/api/reports/activities/${reportTarget.id}`;
+    try {
+      await apiRequest(path, {
+        method: "POST",
+        body: JSON.stringify({
+          reason_code: reportReason,
+          description: reportText,
+        }),
+      });
+      setReportTarget(null);
+      setReportText("");
+      setReportReason("inaccurate");
+      setMessage("Report submitted.");
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
+
+  const reportForm = (
+    <ReportForm
+      reason={reportReason}
+      text={reportText}
+      onReason={setReportReason}
+      onText={setReportText}
+      onSubmit={submitReport}
+      onClose={() => setReportTarget(null)}
+    />
+  );
+
   return (
     <main>
       <h1>Your children</h1>
+      <ul>
+        {children.map((child) => (
+          <li key={`header-${child.id}`}>{formatChild(child)}</li>
+        ))}
+      </ul>
       <button type="button" onClick={onHome}>
         Home
       </button>
@@ -181,10 +324,10 @@ export default function HouseholdPage({ onHome, onLogOut }) {
             {String(activity.title || "").toUpperCase()}
           </li>
         ))}
-      </ul>
-      <ul>
-        {children.map((child) => (
-          <li key={`header-${child.id}`}>{formatChild(child)}</li>
+        {eventFavorites.map((eventItem) => (
+          <li key={`saved-event-${eventItem.id}`}>
+            {String(eventItem.title || "").toUpperCase()}
+          </li>
         ))}
       </ul>
       <nav>
@@ -277,15 +420,118 @@ export default function HouseholdPage({ onHome, onLogOut }) {
             <p>No published events in this view.</p>
           ) : null}
           <ul>
-            {events.map((eventItem) => (
-              <li key={eventItem.id}>
-                {String(eventItem.title || "").toUpperCase()}
-                {eventItem.event_date ? ` · ${eventItem.event_date}` : ""}
-                {eventItem.is_free
-                  ? " · Free"
-                  : ` · $${eventItem.price_amount}`}
-              </li>
-            ))}
+            {events.map((eventItem) => {
+              const mine = reviewsOf(eventItem).find((review) => review.mine);
+              const showReport =
+                reportTarget &&
+                reportTarget.type === "review" &&
+                reviewsOf(eventItem).some(
+                  (review) => review.id === reportTarget.id,
+                );
+              return (
+                <li key={eventItem.id}>
+                  {String(eventItem.title || "").toUpperCase()}
+                  {eventItem.event_date ? ` · ${eventItem.event_date}` : ""}
+                  {eventItem.is_free
+                    ? " · Free"
+                    : ` · $${eventItem.price_amount}`}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      apiRequest(`/api/events/${eventItem.id}/favorite`, {
+                        method: "POST",
+                      })
+                        .then(() => apiRequest("/api/events/favorites"))
+                        .then((data) => setEventFavorites(data.favorites || []))
+                        .catch((requestError) =>
+                          setError(requestError.message),
+                        );
+                    }}
+                  >
+                    Save
+                  </button>
+                  <ul>
+                    {reviewsOf(eventItem).map((review) => (
+                      <li key={review.id}>
+                        {review.rating} out of 5. {review.review_text}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openReport({ type: "review", id: review.id })
+                          }
+                        >
+                          Report
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {showReport ? reportForm : null}
+                  <form
+                    onSubmit={(event) =>
+                      saveReview(
+                        event,
+                        `/api/events/${eventItem.id}/parent-reviews`,
+                        mine,
+                        eventRatings[eventItem.id],
+                        eventComments[eventItem.id],
+                        eventAttested[eventItem.id],
+                      )
+                    }
+                  >
+                    <label>
+                      Rating
+                      <select
+                        value={eventRatings[eventItem.id] || ""}
+                        onChange={(event) =>
+                          setEventRatings((current) => ({
+                            ...current,
+                            [eventItem.id]: event.target.value,
+                          }))
+                        }
+                        required
+                      >
+                        <option value="">Choose a rating</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                      </select>
+                    </label>
+                    <label>
+                      Comment
+                      <input
+                        value={eventComments[eventItem.id] || ""}
+                        onChange={(event) =>
+                          setEventComments((current) => ({
+                            ...current,
+                            [eventItem.id]: event.target.value,
+                          }))
+                        }
+                        required
+                      />
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(eventAttested[eventItem.id])}
+                        onChange={(event) =>
+                          setEventAttested((current) => ({
+                            ...current,
+                            [eventItem.id]: event.target.checked,
+                          }))
+                        }
+                        required
+                      />
+                      I am reviewing my own experience.
+                    </label>
+                    <button type="submit">
+                      {mine ? "Update review" : "Save review"}
+                    </button>
+                  </form>
+                </li>
+              );
+            })}
           </ul>
         </>
       ) : null}
@@ -332,25 +578,127 @@ export default function HouseholdPage({ onHome, onLogOut }) {
             <p>No published activities in this view.</p>
           ) : null}
           <ul>
-            {activities.map((activity) => (
-              <li key={activity.id}>
-                {String(activity.title || "").toUpperCase()}
-                {activity.is_free ? " · Free" : ` · $${activity.price_amount}`}
-                <button
-                  type="button"
-                  onClick={() => {
-                    apiRequest(`/api/activities/${activity.id}/favorite`, {
-                      method: "POST",
-                    })
-                      .then(() => apiRequest("/api/activities/favorites"))
-                      .then((data) => setFavorites(data.favorites || []))
-                      .catch((requestError) => setError(requestError.message));
-                  }}
-                >
-                  Save
-                </button>
-              </li>
-            ))}
+            {activities.map((activity) => {
+              const mine = reviewsOf(activity).find((review) => review.mine);
+              const showReport =
+                reportTarget &&
+                ((reportTarget.type === "activity" &&
+                  reportTarget.id === activity.id) ||
+                  (reportTarget.type === "review" &&
+                    reviewsOf(activity).some(
+                      (review) => review.id === reportTarget.id,
+                    )));
+              return (
+                <li key={activity.id}>
+                  {String(activity.title || "").toUpperCase()}
+                  {activity.is_free
+                    ? " · Free"
+                    : ` · $${activity.price_amount}`}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      apiRequest(`/api/activities/${activity.id}/favorite`, {
+                        method: "POST",
+                      })
+                        .then(() => apiRequest("/api/activities/favorites"))
+                        .then((data) => setFavorites(data.favorites || []))
+                        .catch((requestError) =>
+                          setError(requestError.message),
+                        );
+                    }}
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openReport({ type: "activity", id: activity.id })
+                    }
+                  >
+                    Report
+                  </button>
+                  <ul>
+                    {reviewsOf(activity).map((review) => (
+                      <li key={review.id}>
+                        {review.rating} out of 5. {review.review_text}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openReport({ type: "review", id: review.id })
+                          }
+                        >
+                          Report
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {showReport ? reportForm : null}
+                  <form
+                    onSubmit={(event) =>
+                      saveReview(
+                        event,
+                        `/api/activities/${activity.id}/parent-reviews`,
+                        mine,
+                        ratings[activity.id],
+                        comments[activity.id],
+                        attested[activity.id],
+                      )
+                    }
+                  >
+                    <label>
+                      Rating
+                      <select
+                        value={ratings[activity.id] || ""}
+                        onChange={(event) =>
+                          setRatings((current) => ({
+                            ...current,
+                            [activity.id]: event.target.value,
+                          }))
+                        }
+                        required
+                      >
+                        <option value="">Choose a rating</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                      </select>
+                    </label>
+                    <label>
+                      Comment
+                      <input
+                        value={comments[activity.id] || ""}
+                        onChange={(event) =>
+                          setComments((current) => ({
+                            ...current,
+                            [activity.id]: event.target.value,
+                          }))
+                        }
+                        required
+                      />
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(attested[activity.id])}
+                        onChange={(event) =>
+                          setAttested((current) => ({
+                            ...current,
+                            [activity.id]: event.target.checked,
+                          }))
+                        }
+                        required
+                      />
+                      I am reviewing my own experience.
+                    </label>
+                    <button type="submit">
+                      {mine ? "Update review" : "Save review"}
+                    </button>
+                  </form>
+                </li>
+              );
+            })}
           </ul>
         </>
       )}

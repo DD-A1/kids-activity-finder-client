@@ -20,6 +20,7 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
   const [providers, setProviders] = useState([]);
   const [activities, setActivities] = useState([]);
   const [events, setEvents] = useState([]);
+  const [reports, setReports] = useState([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -35,6 +36,9 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
         .catch((requestError) => setError(requestError.message));
       apiRequest("/api/events/pending")
         .then((data) => setEvents(data.events || []))
+        .catch((requestError) => setError(requestError.message));
+      apiRequest("/api/reports")
+        .then((data) => setReports(data.reports || []))
         .catch((requestError) => setError(requestError.message));
     }
   };
@@ -81,6 +85,18 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
     }
   };
 
+  const markReportReviewed = async (reportId) => {
+    setError("");
+    setMessage("");
+    try {
+      await apiRequest(`/api/reports/${reportId}`, { method: "PATCH" });
+      setMessage("Report marked reviewed.");
+      loadQueues();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
+
   const reviewEvent = async (eventId, publicationStatus) => {
     setError("");
     setMessage("");
@@ -112,6 +128,35 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
       </button>
       {message ? <p>{message}</p> : null}
       {error ? <p>{error}</p> : null}
+
+      {canReviewActivities ? (
+        <section>
+          <h2>Open reports</h2>
+          {reports.length === 0 ? <p>No open reports.</p> : null}
+          <ul>
+            {reports.map((report) => (
+              <li key={report.id}>
+                {String(
+                  report.activity_title || report.event_title || "Listing",
+                ).toUpperCase()}
+                {` · ${report.reason_code}`}
+                {report.description ? ` · ${report.description}` : ""}
+                {report.review ? (
+                  <span>
+                    {` Reported review: ${report.review.rating} out of 5. ${report.review.review_text || ""}`}
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => markReportReviewed(report.id)}
+                >
+                  Mark reviewed
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {canReviewActivities ? (
         <section>
