@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { API_URL, apiRequest } from "./api.js";
 import { formatChild } from "./formatChild.js";
 
@@ -78,11 +78,16 @@ const matchesAge = (activity, months) => {
 
 function ActivityImage({ activity }) {
   const imageSrc = activityImageSrc(activity);
-  if (!imageSrc) return null;
+  const [failedSrc, setFailedSrc] = useState("");
+  const failed = Boolean(imageSrc) && failedSrc === imageSrc;
+  if (!imageSrc || failed) {
+    return <span className="listing-placeholder">No photo</span>;
+  }
   return (
     <img
       src={imageSrc}
       alt={activity.image_alt || String(activity.title || "Activity")}
+      onError={() => setFailedSrc(imageSrc)}
     />
   );
 }
@@ -126,10 +131,39 @@ const listingPrice = (item) => {
   return `$${item.price_amount}`;
 };
 
+function PlaceMap({ place }) {
+  const query = String(place || "").trim();
+  if (!query) return null;
+  return (
+    <iframe
+      className="place-map"
+      title={`Map of ${query}`}
+      src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&output=embed`}
+      loading="lazy"
+    />
+  );
+}
+
+const eventPageUrl = (item) => {
+  if (!item || !Object.prototype.hasOwnProperty.call(item, "event_date"))
+    return "";
+  const raw = String(item.registration_url || item.online_url || "").trim();
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+    return raw;
+  } catch {
+    return "";
+  }
+};
+
 function ListingCard({ item, actions }) {
   const date = listingDate(item);
   const price = listingPrice(item);
   const place = listingPlace(item);
+  const title = String(item.title || "Untitled");
+  const href = eventPageUrl(item);
   return (
     <li className="listing-card">
       <div className="listing-media">
@@ -137,7 +171,24 @@ function ListingCard({ item, actions }) {
         {date ? <span className="listing-date">{date}</span> : null}
       </div>
       <div className="listing-copy">
-        <strong>{String(item.title || "Untitled")}</strong>
+        <strong>
+          {href ? (
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                color: "inherit",
+                font: "inherit",
+                textDecoration: "underline",
+              }}
+            >
+              {title}
+            </a>
+          ) : (
+            title
+          )}
+        </strong>
         {place ? <span className="listing-place">{place}</span> : null}
         {price ? <span className="listing-price">{price}</span> : null}
         {actions}
@@ -185,7 +236,32 @@ function ReportForm({ reason, text, onReason, onText, onSubmit, onClose }) {
   );
 }
 
-export default function HouseholdPage({ onHome, onLogOut }) {
+function AccountPrompt({ onSignIn, onCreateAccount }) {
+  return (
+    <p className="guest-prompt">
+      <button type="button" onClick={onSignIn}>
+        Log in
+      </button>
+      {" or "}
+      <button type="button" onClick={onCreateAccount}>
+        create an account
+      </button>
+      .
+    </p>
+  );
+}
+
+export default function HouseholdPage({
+  onHome,
+  onLogOut,
+  onSignIn,
+  onCreateAccount,
+  signedInParent = true,
+  initialLocation = "",
+  initialQuery = "",
+  initialCategoryCode = "",
+  browse = false,
+}) {
   const [children, setChildren] = useState([]);
   const [firstName, setFirstName] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -201,7 +277,8 @@ export default function HouseholdPage({ onHome, onLogOut }) {
   const [categoryId, setCategoryId] = useState("");
   const [ageValue, setAgeValue] = useState("");
   const [ageUnit, setAgeUnit] = useState("years");
-  const [location, setLocation] = useState("");
+  const [location, setLocation] = useState(initialLocation);
+  const appliedHomeSearch = useRef(false);
   const [places, setPlaces] = useState([]);
   const [byCategory, setByCategory] = useState({});
   const [allActivities, setAllActivities] = useState([]);
@@ -221,14 +298,18 @@ export default function HouseholdPage({ onHome, onLogOut }) {
   const [reportText, setReportText] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [unmatchedCategory, setUnmatchedCategory] = useState(false);
 
   useEffect(() => {
-    apiRequest("/api/children")
-      .then((data) => setChildren(data.children || []))
-      .catch((requestError) => setError(requestError.message));
-
     apiRequest("/api/activities/categories")
       .then((data) => setCategories(data.categories || []))
+      .catch((requestError) => setError(requestError.message));
+  }, []);
+
+  useEffect(() => {
+    if (!signedInParent) return undefined;
+    apiRequest("/api/children")
+      .then((data) => setChildren(data.children || []))
       .catch((requestError) => setError(requestError.message));
 
     apiRequest("/api/activities/favorites")
@@ -238,7 +319,35 @@ export default function HouseholdPage({ onHome, onLogOut }) {
     apiRequest("/api/events/favorites")
       .then((data) => setEventFavorites(data.favorites || []))
       .catch((requestError) => setError(requestError.message));
-  }, []);
+    return undefined;
+  }, [signedInParent]);
+
+  useEffect(() => {
+    if (appliedHomeSearch.current) return;
+    const place = String(initialLocation || "").trim();
+    const query = String(initialQuery || "").trim();
+    if (initialCategoryCode) {
+      if (categories.length === 0) return;
+      const match = categories.find(
+        (category) => category.category_code === initialCategoryCode,
+      );
+      appliedHomeSearch.current = true;
+      setSection("activities");
+      if (!match) {
+        setUnmatchedCategory(true);
+        setCategoryId("");
+        return;
+      }
+      setUnmatchedCategory(false);
+      setCategoryId(String(match.id));
+      return;
+    }
+    if (browse || query || place) {
+      appliedHomeSearch.current = true;
+      setUnmatchedCategory(false);
+      setSection("all");
+    }
+  }, [browse, initialCategoryCode, initialQuery, initialLocation, categories]);
 
   useEffect(() => {
     apiRequest("/api/activities/published")
@@ -278,7 +387,7 @@ export default function HouseholdPage({ onHome, onLogOut }) {
 
   useEffect(() => {
     const place = location.trim();
-    if (!place || categories.length === 0) {
+    if (!place) {
       setNearActivities([]);
       setNearEvents([]);
       return undefined;
@@ -573,25 +682,61 @@ export default function HouseholdPage({ onHome, onLogOut }) {
             key={`${keyPrefix}-e-${eventItem.id}`}
             item={eventItem}
             actions={
-              <button
-                type="button"
-                onClick={() => {
-                  apiRequest(`/api/events/${eventItem.id}/favorite`, {
-                    method: "POST",
-                  })
-                    .then(() => apiRequest("/api/events/favorites"))
-                    .then((data) => setEventFavorites(data.favorites || []))
-                    .catch((requestError) => setError(requestError.message));
-                }}
-              >
-                Save
-              </button>
+              signedInParent ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    apiRequest(`/api/events/${eventItem.id}/favorite`, {
+                      method: "POST",
+                    })
+                      .then(() => apiRequest("/api/events/favorites"))
+                      .then((data) => setEventFavorites(data.favorites || []))
+                      .catch((requestError) => setError(requestError.message));
+                  }}
+                >
+                  Save
+                </button>
+              ) : null
             }
           />
         ))}
       </ul>
     );
   };
+
+  const keyword = String(initialQuery || "")
+    .trim()
+    .toLowerCase();
+  const placeFilter = location.trim();
+  const activityEmpty = unmatchedCategory
+    ? "Nothing in this category yet."
+    : categoryId && placeFilter
+      ? "Nothing matches that place in this category yet."
+      : categoryId
+        ? "Nothing in this category yet."
+        : placeFilter
+          ? "Nothing matches that place yet."
+          : "No published activities in this view.";
+  const eventEmpty = unmatchedCategory
+    ? "Nothing in this category yet."
+    : categoryId && placeFilter
+      ? "Nothing matches that place in this category yet."
+      : categoryId
+        ? "Nothing in this category yet."
+        : placeFilter
+          ? "Nothing matches that place yet."
+          : "No published events in this view.";
+  const listedActivities = keyword
+    ? activities.filter((activity) =>
+        `${activity.title || ""} ${activity.description || ""}`
+          .toLowerCase()
+          .includes(keyword),
+      )
+    : activities;
+  const authRequired =
+    String(error || "")
+      .trim()
+      .toLowerCase() === "authentication required";
 
   return (
     <main className="parent-home">
@@ -600,9 +745,11 @@ export default function HouseholdPage({ onHome, onLogOut }) {
         <button type="button" onClick={onHome}>
           Home
         </button>
-        <button type="button" onClick={onLogOut}>
-          Log out
-        </button>
+        {signedInParent ? (
+          <button type="button" onClick={onLogOut}>
+            Log out
+          </button>
+        ) : null}
       </div>
       <h2>What&apos;s happening near me</h2>
       <form onSubmit={(event) => event.preventDefault()}>
@@ -626,11 +773,26 @@ export default function HouseholdPage({ onHome, onLogOut }) {
           </ul>
         ) : null}
       </form>
+      <PlaceMap place={location} />
       {location.trim() ? (
         guideRows(
-          nearActivities,
-          nearEvents,
-          "Nothing happening nearby yet.",
+          nearActivities.filter(
+            (item) =>
+              !keyword ||
+              `${item.title || ""} ${item.description || ""}`
+                .toLowerCase()
+                .includes(keyword),
+          ),
+          nearEvents.filter(
+            (item) =>
+              !keyword ||
+              `${item.title || ""} ${item.description || ""}`
+                .toLowerCase()
+                .includes(keyword),
+          ),
+          keyword
+            ? "Nothing matches that search."
+            : "Nothing matches that place yet.",
           "near",
         )
       ) : (
@@ -658,34 +820,35 @@ export default function HouseholdPage({ onHome, onLogOut }) {
         "Nothing in arts and learning yet.",
         "arts",
       )}
-      <h2>Family adventures</h2>
-      <p>Nothing in family adventures yet.</p>
-      <h2>Birthday parties and special events</h2>
-      <p>Nothing for birthday parties or special events yet.</p>
-      <h2>Your children</h2>
-      <ul className="plain-list">
-        {children.map((child) => (
-          <li key={`header-${child.id}`}>{formatChild(child)}</li>
-        ))}
-      </ul>
-      <h2>Saved favorites</h2>
-      <ul className="plain-list">
-        {favorites.map((activity) => (
-          <li key={`saved-${activity.id}`}>
-            {String(activity.title || "").toUpperCase()}
-          </li>
-        ))}
-        {eventFavorites.map((eventItem) => (
-          <li key={`saved-event-${eventItem.id}`}>
-            {String(eventItem.title || "").toUpperCase()}
-          </li>
-        ))}
-      </ul>
+      {signedInParent ? (
+        <>
+          <h2>Your children</h2>
+          <ul className="plain-list">
+            {children.map((child) => (
+              <li key={`header-${child.id}`}>{formatChild(child)}</li>
+            ))}
+          </ul>
+          <h2>Saved favorites</h2>
+          <ul className="plain-list">
+            {favorites.map((activity) => (
+              <li key={`saved-${activity.id}`}>
+                {String(activity.title || "").toUpperCase()}
+              </li>
+            ))}
+            {eventFavorites.map((eventItem) => (
+              <li key={`saved-event-${eventItem.id}`}>
+                {String(eventItem.title || "").toUpperCase()}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       <nav className="view-tabs">
         <button
           type="button"
           aria-pressed={section === "all"}
           onClick={() => {
+            setUnmatchedCategory(false);
             setSection("all");
             setCategoryId("");
           }}
@@ -696,6 +859,7 @@ export default function HouseholdPage({ onHome, onLogOut }) {
           type="button"
           aria-pressed={section === "activities"}
           onClick={() => {
+            setUnmatchedCategory(false);
             setSection("activities");
             setCategoryId("");
           }}
@@ -706,6 +870,7 @@ export default function HouseholdPage({ onHome, onLogOut }) {
           type="button"
           aria-pressed={section === "events"}
           onClick={() => {
+            setUnmatchedCategory(false);
             setSection("events");
             setCategoryId("");
           }}
@@ -714,22 +879,28 @@ export default function HouseholdPage({ onHome, onLogOut }) {
         </button>
       </nav>
       {section ? (
-        <nav className="category-tiles" aria-label="Categories">
-          {categories.map((category) => (
-            <button
-              key={category.id}
-              type="button"
-              aria-pressed={String(category.id) === String(categoryId)}
-              onClick={() => setCategoryId(String(category.id))}
-            >
-              {category.category_name}
-            </button>
-          ))}
-        </nav>
+        <label className="category-choice">
+          Category
+          <select
+            value={categoryId}
+            onChange={(event) => {
+              setUnmatchedCategory(false);
+              setCategoryId(event.target.value);
+            }}
+          >
+            <option value="">Choose a category</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.category_name}
+              </option>
+            ))}
+          </select>
+        </label>
       ) : null}
-      {section && section !== "all" && !categoryId ? (
+      {section && section !== "all" && !categoryId && !unmatchedCategory ? (
         <p>Choose a category.</p>
       ) : null}
+      {unmatchedCategory ? <p>Nothing in this category yet.</p> : null}
       {section === "events" && categoryId ? (
         <>
           <h2>Events</h2>
@@ -768,9 +939,7 @@ export default function HouseholdPage({ onHome, onLogOut }) {
               </ul>
             ) : null}
           </form>
-          {events.length === 0 ? (
-            <p>No published events in this view.</p>
-          ) : null}
+          {events.length === 0 ? <p>{eventEmpty}</p> : null}
           <ul className="listings">
             {events.map((eventItem) => {
               const mine = reviewsOf(eventItem).find((review) => review.mine);
@@ -785,104 +954,106 @@ export default function HouseholdPage({ onHome, onLogOut }) {
                   key={eventItem.id}
                   item={eventItem}
                   actions={
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          apiRequest(`/api/events/${eventItem.id}/favorite`, {
-                            method: "POST",
-                          })
-                            .then(() => apiRequest("/api/events/favorites"))
-                            .then((data) =>
-                              setEventFavorites(data.favorites || []),
-                            )
-                            .catch((requestError) =>
-                              setError(requestError.message),
-                            );
-                        }}
-                      >
-                        Save
-                      </button>
-                      <ul>
-                        {reviewsOf(eventItem).map((review) => (
-                          <li key={review.id}>
-                            {review.rating} out of 5. {review.review_text}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openReport({ type: "review", id: review.id })
-                              }
-                            >
-                              Report
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                      {showReport ? reportForm : null}
-                      <form
-                        onSubmit={(event) =>
-                          saveReview(
-                            event,
-                            `/api/events/${eventItem.id}/parent-reviews`,
-                            mine,
-                            eventRatings[eventItem.id],
-                            eventComments[eventItem.id],
-                            eventAttested[eventItem.id],
-                          )
-                        }
-                      >
-                        <label>
-                          Rating
-                          <select
-                            value={eventRatings[eventItem.id] || ""}
-                            onChange={(event) =>
-                              setEventRatings((current) => ({
-                                ...current,
-                                [eventItem.id]: event.target.value,
-                              }))
-                            }
-                            required
-                          >
-                            <option value="">Choose a rating</option>
-                            <option value="1">1</option>
-                            <option value="2">2</option>
-                            <option value="3">3</option>
-                            <option value="4">4</option>
-                            <option value="5">5</option>
-                          </select>
-                        </label>
-                        <label>
-                          Comment
-                          <input
-                            value={eventComments[eventItem.id] || ""}
-                            onChange={(event) =>
-                              setEventComments((current) => ({
-                                ...current,
-                                [eventItem.id]: event.target.value,
-                              }))
-                            }
-                            required
-                          />
-                        </label>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(eventAttested[eventItem.id])}
-                            onChange={(event) =>
-                              setEventAttested((current) => ({
-                                ...current,
-                                [eventItem.id]: event.target.checked,
-                              }))
-                            }
-                            required
-                          />
-                          I am reviewing my own experience.
-                        </label>
-                        <button type="submit">
-                          {mine ? "Update review" : "Save review"}
+                    signedInParent ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            apiRequest(`/api/events/${eventItem.id}/favorite`, {
+                              method: "POST",
+                            })
+                              .then(() => apiRequest("/api/events/favorites"))
+                              .then((data) =>
+                                setEventFavorites(data.favorites || []),
+                              )
+                              .catch((requestError) =>
+                                setError(requestError.message),
+                              );
+                          }}
+                        >
+                          Save
                         </button>
-                      </form>
-                    </>
+                        <ul>
+                          {reviewsOf(eventItem).map((review) => (
+                            <li key={review.id}>
+                              {review.rating} out of 5. {review.review_text}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openReport({ type: "review", id: review.id })
+                                }
+                              >
+                                Report
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                        {showReport ? reportForm : null}
+                        <form
+                          onSubmit={(event) =>
+                            saveReview(
+                              event,
+                              `/api/events/${eventItem.id}/parent-reviews`,
+                              mine,
+                              eventRatings[eventItem.id],
+                              eventComments[eventItem.id],
+                              eventAttested[eventItem.id],
+                            )
+                          }
+                        >
+                          <label>
+                            Rating
+                            <select
+                              value={eventRatings[eventItem.id] || ""}
+                              onChange={(event) =>
+                                setEventRatings((current) => ({
+                                  ...current,
+                                  [eventItem.id]: event.target.value,
+                                }))
+                              }
+                              required
+                            >
+                              <option value="">Choose a rating</option>
+                              <option value="1">1</option>
+                              <option value="2">2</option>
+                              <option value="3">3</option>
+                              <option value="4">4</option>
+                              <option value="5">5</option>
+                            </select>
+                          </label>
+                          <label>
+                            Comment
+                            <input
+                              value={eventComments[eventItem.id] || ""}
+                              onChange={(event) =>
+                                setEventComments((current) => ({
+                                  ...current,
+                                  [eventItem.id]: event.target.value,
+                                }))
+                              }
+                              required
+                            />
+                          </label>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(eventAttested[eventItem.id])}
+                              onChange={(event) =>
+                                setEventAttested((current) => ({
+                                  ...current,
+                                  [eventItem.id]: event.target.checked,
+                                }))
+                              }
+                              required
+                            />
+                            I am reviewing my own experience.
+                          </label>
+                          <button type="submit">
+                            {mine ? "Update review" : "Save review"}
+                          </button>
+                        </form>
+                      </>
+                    ) : null
                   }
                 />
               );
@@ -929,11 +1100,9 @@ export default function HouseholdPage({ onHome, onLogOut }) {
               </ul>
             ) : null}
           </form>
-          {activities.length === 0 ? (
-            <p>No published activities in this view.</p>
-          ) : null}
+          {listedActivities.length === 0 ? <p>{activityEmpty}</p> : null}
           <ul className="listings">
-            {activities.map((activity) => {
+            {listedActivities.map((activity) => {
               const mine = reviewsOf(activity).find((review) => review.mine);
               const showReport =
                 reportTarget &&
@@ -948,111 +1117,117 @@ export default function HouseholdPage({ onHome, onLogOut }) {
                   key={activity.id}
                   item={activity}
                   actions={
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          apiRequest(
-                            `/api/activities/${activity.id}/favorite`,
-                            { method: "POST" },
-                          )
-                            .then(() => apiRequest("/api/activities/favorites"))
-                            .then((data) => setFavorites(data.favorites || []))
-                            .catch((requestError) =>
-                              setError(requestError.message),
-                            );
-                        }}
-                      >
-                        Save
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openReport({ type: "activity", id: activity.id })
-                        }
-                      >
-                        Report
-                      </button>
-                      <ul>
-                        {reviewsOf(activity).map((review) => (
-                          <li key={review.id}>
-                            {review.rating} out of 5. {review.review_text}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openReport({ type: "review", id: review.id })
-                              }
-                            >
-                              Report
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                      {showReport ? reportForm : null}
-                      <form
-                        onSubmit={(event) =>
-                          saveReview(
-                            event,
-                            `/api/activities/${activity.id}/parent-reviews`,
-                            mine,
-                            ratings[activity.id],
-                            comments[activity.id],
-                            attested[activity.id],
-                          )
-                        }
-                      >
-                        <label>
-                          Rating
-                          <select
-                            value={ratings[activity.id] || ""}
-                            onChange={(event) =>
-                              setRatings((current) => ({
-                                ...current,
-                                [activity.id]: event.target.value,
-                              }))
-                            }
-                            required
-                          >
-                            <option value="">Choose a rating</option>
-                            <option value="1">1</option>
-                            <option value="2">2</option>
-                            <option value="3">3</option>
-                            <option value="4">4</option>
-                            <option value="5">5</option>
-                          </select>
-                        </label>
-                        <label>
-                          Comment
-                          <input
-                            value={comments[activity.id] || ""}
-                            onChange={(event) =>
-                              setComments((current) => ({
-                                ...current,
-                                [activity.id]: event.target.value,
-                              }))
-                            }
-                            required
-                          />
-                        </label>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(attested[activity.id])}
-                            onChange={(event) =>
-                              setAttested((current) => ({
-                                ...current,
-                                [activity.id]: event.target.checked,
-                              }))
-                            }
-                            required
-                          />
-                          I am reviewing my own experience.
-                        </label>
-                        <button type="submit">
-                          {mine ? "Update review" : "Save review"}
+                    signedInParent ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            apiRequest(
+                              `/api/activities/${activity.id}/favorite`,
+                              { method: "POST" },
+                            )
+                              .then(() =>
+                                apiRequest("/api/activities/favorites"),
+                              )
+                              .then((data) =>
+                                setFavorites(data.favorites || []),
+                              )
+                              .catch((requestError) =>
+                                setError(requestError.message),
+                              );
+                          }}
+                        >
+                          Save
                         </button>
-                      </form>
-                    </>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openReport({ type: "activity", id: activity.id })
+                          }
+                        >
+                          Report
+                        </button>
+                        <ul>
+                          {reviewsOf(activity).map((review) => (
+                            <li key={review.id}>
+                              {review.rating} out of 5. {review.review_text}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openReport({ type: "review", id: review.id })
+                                }
+                              >
+                                Report
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                        {showReport ? reportForm : null}
+                        <form
+                          onSubmit={(event) =>
+                            saveReview(
+                              event,
+                              `/api/activities/${activity.id}/parent-reviews`,
+                              mine,
+                              ratings[activity.id],
+                              comments[activity.id],
+                              attested[activity.id],
+                            )
+                          }
+                        >
+                          <label>
+                            Rating
+                            <select
+                              value={ratings[activity.id] || ""}
+                              onChange={(event) =>
+                                setRatings((current) => ({
+                                  ...current,
+                                  [activity.id]: event.target.value,
+                                }))
+                              }
+                              required
+                            >
+                              <option value="">Choose a rating</option>
+                              <option value="1">1</option>
+                              <option value="2">2</option>
+                              <option value="3">3</option>
+                              <option value="4">4</option>
+                              <option value="5">5</option>
+                            </select>
+                          </label>
+                          <label>
+                            Comment
+                            <input
+                              value={comments[activity.id] || ""}
+                              onChange={(event) =>
+                                setComments((current) => ({
+                                  ...current,
+                                  [activity.id]: event.target.value,
+                                }))
+                              }
+                              required
+                            />
+                          </label>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(attested[activity.id])}
+                              onChange={(event) =>
+                                setAttested((current) => ({
+                                  ...current,
+                                  [activity.id]: event.target.checked,
+                                }))
+                              }
+                              required
+                            />
+                            I am reviewing my own experience.
+                          </label>
+                          <button type="submit">
+                            {mine ? "Update review" : "Save review"}
+                          </button>
+                        </form>
+                      </>
+                    ) : null
                   }
                 />
               );
@@ -1060,76 +1235,99 @@ export default function HouseholdPage({ onHome, onLogOut }) {
           </ul>
         </>
       )}
-      <form onSubmit={addChild}>
-        <label>
-          First name
-          <input
-            value={firstName}
-            onChange={(event) => setFirstName(event.target.value)}
-            required
+      {signedInParent ? (
+        <>
+          <form onSubmit={addChild}>
+            <label>
+              First name
+              <input
+                value={firstName}
+                onChange={(event) => setFirstName(event.target.value)}
+                required
+              />
+            </label>
+            <label>
+              Display name
+              <input
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+                required
+              />
+            </label>
+            <label>
+              Date of birth
+              <input
+                type="date"
+                value={dateOfBirth}
+                onChange={(event) => setDateOfBirth(event.target.value)}
+                required
+              />
+            </label>
+            <button type="submit">Add child</button>
+          </form>
+          {message ? <p>{message}</p> : null}
+          {authRequired ? (
+            <AccountPrompt
+              onSignIn={onSignIn}
+              onCreateAccount={onCreateAccount}
+            />
+          ) : error ? (
+            <p>{error}</p>
+          ) : null}
+          <ul className="plain-list">
+            {children.map((child) => (
+              <li key={child.id}>
+                {editingId === child.id ? (
+                  <form onSubmit={saveEdit}>
+                    <input
+                      value={editFirstName}
+                      onChange={(event) => setEditFirstName(event.target.value)}
+                      required
+                    />
+                    <input
+                      value={editDisplayName}
+                      onChange={(event) =>
+                        setEditDisplayName(event.target.value)
+                      }
+                      required
+                    />
+                    <input
+                      type="date"
+                      value={editDateOfBirth}
+                      onChange={(event) =>
+                        setEditDateOfBirth(event.target.value)
+                      }
+                      required
+                    />
+                    <button type="submit">Save</button>
+                    <button type="button" onClick={() => setEditingId(null)}>
+                      Cancel
+                    </button>
+                  </form>
+                ) : (
+                  <>
+                    {formatChild(child)}
+                    <button type="button" onClick={() => startEdit(child)}>
+                      Edit
+                    </button>
+                    <button type="button" onClick={() => deleteChild(child.id)}>
+                      Delete
+                    </button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          {error && !authRequired ? <p>{error}</p> : null}
+          <AccountPrompt
+            onSignIn={onSignIn}
+            onCreateAccount={onCreateAccount}
           />
-        </label>
-        <label>
-          Display name
-          <input
-            value={displayName}
-            onChange={(event) => setDisplayName(event.target.value)}
-            required
-          />
-        </label>
-        <label>
-          Date of birth
-          <input
-            type="date"
-            value={dateOfBirth}
-            onChange={(event) => setDateOfBirth(event.target.value)}
-            required
-          />
-        </label>
-        <button type="submit">Add child</button>
-      </form>
-      {message ? <p>{message}</p> : null}
-      {error ? <p>{error}</p> : null}
-      <ul className="plain-list">
-        {children.map((child) => (
-          <li key={child.id}>
-            {editingId === child.id ? (
-              <form onSubmit={saveEdit}>
-                <input
-                  value={editFirstName}
-                  onChange={(event) => setEditFirstName(event.target.value)}
-                  required
-                />
-                <input
-                  value={editDisplayName}
-                  onChange={(event) => setEditDisplayName(event.target.value)}
-                  required
-                />
-                <input
-                  type="date"
-                  value={editDateOfBirth}
-                  onChange={(event) => setEditDateOfBirth(event.target.value)}
-                  required
-                />
-                <button type="submit">Save</button>
-                <button type="button" onClick={() => setEditingId(null)}>
-                  Cancel
-                </button>
-              </form>
-            ) : (
-              <>
-                {formatChild(child)}
-                <button type="button" onClick={() => startEdit(child)}>
-                  Edit
-                </button>
-                <button type="button" onClick={() => deleteChild(child.id)}>
-                  Delete
-                </button>
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
+        </>
+      )}
     </main>
   );
 }

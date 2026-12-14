@@ -111,10 +111,11 @@ export default function HomePage({ onExplore, onSignIn, onHome, onChoose }) {
   const [query, setQuery] = useState("");
 
   const explore = (categoryCode = "") => {
+    if (typeof onExplore !== "function") return;
     onExplore({
       place: place.trim(),
       query: query.trim(),
-      categoryCode,
+      categoryCode: typeof categoryCode === "string" ? categoryCode : "",
     });
   };
 
@@ -126,9 +127,9 @@ export default function HomePage({ onExplore, onSignIn, onHome, onChoose }) {
   return (
     <>
       <SiteHeader
-        onHome={onHome}
+        onHome={typeof onHome === "function" ? onHome : undefined}
         onExplore={() => explore()}
-        onSignIn={onSignIn}
+        onSignIn={typeof onSignIn === "function" ? onSignIn : undefined}
       />
       <main className="public-home">
         <section className="hero">
