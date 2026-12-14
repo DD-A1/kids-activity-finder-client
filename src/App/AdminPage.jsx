@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiRequest } from "./api.js";
+import { API_URL, apiRequest } from "./api.js";
 
 const rankOf = {
   parent: 0,
@@ -9,18 +9,387 @@ const rankOf = {
   super_admin: 4,
 };
 
+const categoryNames = {
+  SPORTS: "Sports",
+  EDUCATION: "Education",
+  ARTS_AND_CRAFTS: "Arts and Crafts",
+  MUSIC: "Music",
+  RECREATION: "Recreation",
+  READING_AND_LITERACY: "Reading and Literacy",
+  STEM_AND_TECHNOLOGY: "STEM and Technology",
+};
+
+const monthLabels = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+];
+
+const roleChoices = ["parent", "provider", "moderator", "admin", "super_admin"];
+
 const rankFor = (roles) =>
   roles.reduce((highest, role) => Math.max(highest, rankOf[role] ?? 0), 0);
 
+const imageSrc = (url) => {
+  const value = String(url || "");
+  if (value.startsWith("/uploads/")) return `${API_URL}${value}`;
+  if (value.startsWith("https://") || value.startsWith("http://")) return value;
+  return "";
+};
+
+const workingLink = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+    return raw;
+  } catch {
+    return "";
+  }
+};
+
+const dateLabel = (value) => {
+  const text = String(value || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return "";
+  const [year, month, day] = text.split("-").map(Number);
+  return `${day} ${monthLabels[month - 1]} ${year}`;
+};
+
+const clock = (value) => {
+  const match = String(value || "").match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return "";
+  const hour = Number(match[1]);
+  if (hour > 23) return "";
+  const suffix = hour >= 12 ? "PM" : "AM";
+  const hour12 = hour % 12 || 12;
+  return `${hour12}:${match[2]} ${suffix}`;
+};
+
+const clockAt = (value, timeZone) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return clock(value);
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: timeZone || "America/New_York",
+    }).format(date);
+  } catch {
+    return clock(value);
+  }
+};
+
+const timeText = (start, end) => {
+  if (start && end) return `${start} to ${end}`;
+  return start || "Time was not on the page.";
+};
+
+const ageSpan = (months) => {
+  if (months < 12) return months === 1 ? "1 month" : `${months} months`;
+  const years = Math.floor(months / 12);
+  return years === 1 ? "1 year" : `${years} years`;
+};
+
+const ageFromMonths = (minimum, maximum) => {
+  const blank = (value) =>
+    value === null || value === undefined || value === "";
+  if (blank(minimum) && blank(maximum)) return "Age was not on the page.";
+  const min = blank(minimum) ? null : Number(minimum);
+  const max = blank(maximum) ? null : Number(maximum);
+  if (
+    (min !== null && !Number.isFinite(min)) ||
+    (max !== null && !Number.isFinite(max))
+  ) {
+    return "Age was not on the page.";
+  }
+  if (min === 0 && max === null) return "All ages.";
+  if (min === 0 && max !== null) return `Birth through ${ageSpan(max)}.`;
+  if (min !== null && max !== null)
+    return `Ages ${ageSpan(min)} through ${ageSpan(max)}.`;
+  if (min !== null) return `Ages ${ageSpan(min)} and up.`;
+  return `Through ${ageSpan(max)}.`;
+};
+
+const writtenAge = (description) => {
+  const text = String(description || "").replace(/\s+/g, " ");
+  const patterns = [
+    /All ages\.(?:\s+Children [^.]+\.)?/i,
+    /Ages \d{1,2} through \d{1,2} years\./i,
+    /Birth through \d{1,2} years\.(?:\s+[^.]+\.){0,2}/i,
+    /Children's garden\.(?:\s+[^.]+\.)?/i,
+  ];
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (match) return match[0].trim();
+  }
+  return "";
+};
+
+const ageText = (row) =>
+  writtenAge(row.description) ||
+  ageFromMonths(row.minimum_age_months, row.maximum_age_months);
+
+const priceText = (row) => {
+  if (String(row.description || "").includes("Price was not listed."))
+    return "Price was not listed.";
+  if (
+    row.price_amount !== null &&
+    row.price_amount !== undefined &&
+    row.price_amount !== ""
+  ) {
+    return `$${row.price_amount}`;
+  }
+  if (row.is_free === true) return "Free";
+  return "Price was not listed.";
+};
+
+const addressText = (row) => {
+  const parts = [row.venue_name, row.address_line_1, row.address_line_2]
+    .map((value) => String(value || "").trim())
+    .filter(Boolean);
+  return parts.join(", ") || "Address was not on the page.";
+};
+
+const categoryText = (row) =>
+  row.category_name ||
+  categoryNames[row.category_code] ||
+  (row.category_code ? String(row.category_code) : "Category was not set.");
+
+const activityView = (row) => {
+  const href = workingLink(row.registration_url);
+  const date = dateLabel(row.session_date);
+  return {
+    title: String(row.title || "Untitled"),
+    category: categoryText(row),
+    imageUrl: row.image_url,
+    imageAlt: row.image_alt || row.title,
+    dateLabel: date,
+    dateText: date || "No date on the page.",
+    time: timeText(clock(row.start_time), clock(row.end_time)),
+    age: ageText(row),
+    address: addressText(row),
+    price: priceText(row),
+    href,
+  };
+};
+
+const eventView = (row) => {
+  const href = workingLink(row.registration_url);
+  const date = dateLabel(row.event_date);
+  return {
+    title: String(row.title || "Untitled"),
+    category: categoryText(row),
+    imageUrl: row.image_url,
+    imageAlt: row.image_alt || row.title,
+    dateLabel: date,
+    dateText: date || "No date on the page.",
+    time: timeText(
+      clockAt(row.start_at, row.timezone),
+      clockAt(row.end_at, row.timezone),
+    ),
+    age: ageText(row),
+    address: addressText(row),
+    price: priceText(row),
+    href,
+  };
+};
+
+const draftView = (item) => {
+  const href = workingLink(item.page_url);
+  const date = dateLabel(item.date);
+  return {
+    title: String(item.title || "Untitled"),
+    category: categoryText(item),
+    imageUrl: item.image_url,
+    imageAlt: item.title,
+    dateLabel: date,
+    dateText: date || "No date on the page.",
+    time: item.time || "Time was not on the page.",
+    age: item.age || "Age was not on the page.",
+    address: item.place || "Address was not on the page.",
+    price: item.price || "Price was not listed.",
+    href,
+  };
+};
+
+function PreviewImage({ view, onReady }) {
+  const src = imageSrc(view.imageUrl);
+  const [failedSrc, setFailedSrc] = useState("");
+  const failed = Boolean(src) && failedSrc === src;
+  if (!src || failed)
+    return <span className="listing-placeholder">No photo</span>;
+  return (
+    <img
+      src={src}
+      alt={view.imageAlt || view.title}
+      onLoad={() => onReady?.()}
+      onError={() => {
+        setFailedSrc(src);
+        onReady?.();
+      }}
+    />
+  );
+}
+
+function ParentPreview({ view, onPublish }) {
+  const [ready, setReady] = useState(() => !imageSrc(view.imageUrl));
+  return (
+    <article
+      className="listing-card staff-preview"
+      aria-label={`Parent preview of ${view.title}`}
+    >
+      <div className="listing-media">
+        <PreviewImage
+          key={imageSrc(view.imageUrl) || "none"}
+          view={view}
+          onReady={() => setReady(true)}
+        />
+        {view.dateLabel ? (
+          <span className="listing-date">{view.dateLabel}</span>
+        ) : null}
+      </div>
+      <div className="listing-copy">
+        <strong>
+          {view.href ? (
+            <a href={view.href} target="_blank" rel="noopener noreferrer">
+              {view.title}
+            </a>
+          ) : (
+            view.title
+          )}
+        </strong>
+        <span className="listing-place">{view.address}</span>
+        <span className="listing-price">{view.price}</span>
+        <dl className="preview-facts">
+          <div>
+            <dt>Category</dt>
+            <dd>{view.category}</dd>
+          </div>
+          <div>
+            <dt>Date</dt>
+            <dd>{view.dateText}</dd>
+          </div>
+          <div>
+            <dt>Time</dt>
+            <dd>{view.time}</dd>
+          </div>
+          <div>
+            <dt>Age</dt>
+            <dd>{view.age}</dd>
+          </div>
+          <div>
+            <dt>Address</dt>
+            <dd>{view.address}</dd>
+          </div>
+          <div>
+            <dt>Price</dt>
+            <dd>{view.price}</dd>
+          </div>
+          <div>
+            <dt>Link</dt>
+            <dd>
+              {view.href ? (
+                <a href={view.href} target="_blank" rel="noopener noreferrer">
+                  {view.href}
+                </a>
+              ) : (
+                "No page link."
+              )}
+            </dd>
+          </div>
+        </dl>
+        {onPublish ? (
+          <button type="button" onClick={onPublish} disabled={!ready}>
+            Publish
+          </button>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+function ReviewQueue({
+  items,
+  viewFor,
+  openKey,
+  queueKey,
+  onOpen,
+  onPublish,
+  onReject,
+}) {
+  if (items.length === 0) return <p>Nothing waiting.</p>;
+  return (
+    <ul className="staff-queue">
+      {items.map((item) => {
+        const view = viewFor(item);
+        const key = `${queueKey}-${item.id}`;
+        const open = openKey === key;
+        return (
+          <li key={key} className="staff-queue-item">
+            <div className="staff-queue-row">
+              <div>
+                <strong>{view.title}</strong>
+                <span>{view.category}</span>
+              </div>
+              <div className="staff-queue-actions">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => onOpen(open ? "" : key)}
+                >
+                  {open ? "Hide preview" : "Preview"}
+                </button>
+                <button type="button" onClick={() => onReject(item.id)}>
+                  Reject
+                </button>
+              </div>
+            </div>
+            {open ? (
+              <ParentPreview view={view} onPublish={() => onPublish(item.id)} />
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export default function AdminPage({ roles, onHome, onLogOut }) {
-  const rank = rankFor(roles);
-  const canReviewActivities = rank >= rankOf.moderator;
-  const canReviewProviders = rank >= rankOf.admin;
-  const canSeeRoles = rank >= rankOf.super_admin;
+  const normalizedRoles = (Array.isArray(roles) ? roles : []).map((role) =>
+    String(role || "")
+      .trim()
+      .toLowerCase(),
+  );
+  const rank = rankFor(normalizedRoles);
+  const canReviewActivities =
+    rank >= rankOf.moderator ||
+    normalizedRoles.includes("admin") ||
+    normalizedRoles.includes("super_admin");
+  const canReviewProviders =
+    rank >= rankOf.admin || normalizedRoles.includes("super_admin");
+  const canAssignRoles =
+    rank >= rankOf.super_admin || normalizedRoles.includes("super_admin");
   const [providers, setProviders] = useState([]);
   const [activities, setActivities] = useState([]);
   const [events, setEvents] = useState([]);
   const [reports, setReports] = useState([]);
+  const [draftRequest, setDraftRequest] = useState("");
+  const [draftResult, setDraftResult] = useState(null);
+  const [openPreview, setOpenPreview] = useState("");
+  const [roleEmail, setRoleEmail] = useState("");
+  const [roleCode, setRoleCode] = useState("parent");
+  const [assignedRoles, setAssignedRoles] = useState([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -79,6 +448,7 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
           ? "Activity published."
           : "Activity rejected.",
       );
+      if (publicationStatus === "PUBLISHED") setOpenPreview("");
       loadQueues();
     } catch (requestError) {
       setError(requestError.message);
@@ -97,6 +467,68 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
     }
   };
 
+  const submitDraft = async (event) => {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    setDraftResult(null);
+    try {
+      const data = await apiRequest("/api/drafts", {
+        method: "POST",
+        body: JSON.stringify({ request: draftRequest }),
+      });
+      const created =
+        (data.activities || []).length + (data.events || []).length;
+      setDraftResult(data);
+      setMessage(
+        data.message ||
+          (created > 0
+            ? "Drafts saved for review. They are not published."
+            : "Nothing new was saved."),
+      );
+      if (created > 0) loadQueues();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
+
+  const lookupRoles = async () => {
+    setError("");
+    setMessage("");
+    try {
+      const data = await apiRequest(
+        `/api/roles?email=${encodeURIComponent(roleEmail.trim())}`,
+      );
+      setAssignedRoles(data.roles || []);
+      setMessage(data.message || "");
+    } catch (requestError) {
+      setAssignedRoles([]);
+      setError(requestError.message);
+    }
+  };
+
+  const assignRole = async (event) => {
+    event.preventDefault();
+    const action = event.nativeEvent.submitter?.value;
+    if (action !== "grant" && action !== "revoke") return;
+    setError("");
+    setMessage("");
+    try {
+      const data = await apiRequest("/api/roles", {
+        method: "POST",
+        body: JSON.stringify({
+          email: roleEmail.trim(),
+          role_code: roleCode,
+          action,
+        }),
+      });
+      setAssignedRoles(data.roles || []);
+      setMessage(data.message || "");
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
+
   const reviewEvent = async (eventId, publicationStatus) => {
     setError("");
     setMessage("");
@@ -110,28 +542,133 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
           ? "Event published."
           : "Event rejected.",
       );
+      if (publicationStatus === "PUBLISHED") setOpenPreview("");
       loadQueues();
     } catch (requestError) {
       setError(requestError.message);
     }
   };
 
+  const savedDrafts = [
+    ...(draftResult?.activities || []).map((item) => ({
+      ...item,
+      kind: "activity",
+    })),
+    ...(draftResult?.events || []).map((item) => ({ ...item, kind: "event" })),
+  ];
+
   return (
-    <main>
-      <h1>Staff workspace</h1>
-      <p>Your roles: {roles.join(", ") || "none"}</p>
-      <button type="button" onClick={onHome}>
-        Home
-      </button>
-      <button type="button" onClick={onLogOut}>
-        Log out
-      </button>
+    <main className="staff-home">
+      <header className="staff-bar">
+        <div>
+          <h1>Staff workspace</h1>
+          <p>Your roles: {normalizedRoles.join(", ") || "none"}</p>
+        </div>
+        <div className="staff-actions">
+          <button type="button" onClick={onHome}>
+            Home
+          </button>
+          <button type="button" onClick={onLogOut}>
+            Log out
+          </button>
+        </div>
+      </header>
       {message ? <p>{message}</p> : null}
       {error ? <p>{error}</p> : null}
 
       {canReviewActivities ? (
         <section>
-          <h2>Open reports</h2>
+          <h2>Search for activities and events</h2>
+          <p className="staff-note">
+            Ask for child-friendly activities and events in a city and state.
+            Public pages are saved in Waiting for review and are not published.
+            Date, time, age, and price stay blank when the page does not state
+            them. A missing photo uses a public image of that place when one
+            exists. No paid search key is required.
+          </p>
+          <form onSubmit={submitDraft}>
+            <label>
+              Request
+              <textarea
+                value={draftRequest}
+                onChange={(event) => setDraftRequest(event.target.value)}
+                rows={4}
+                cols={70}
+              />
+            </label>
+            <button type="submit">Create drafts</button>
+          </form>
+          {draftResult?.limit ? (
+            <p className="staff-note">{draftResult.limit}</p>
+          ) : null}
+          {savedDrafts.length ? (
+            <>
+              <p className="staff-note">
+                Saved for review. These are not published. Publish from Waiting
+                for review after the preview is open.
+              </p>
+              <ul className="staff-saved">
+                {savedDrafts.map((item) => (
+                  <li key={`${item.kind}-${item.id}`}>
+                    <ParentPreview view={draftView(item)} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {draftResult?.skipped?.length ? (
+            <ul>
+              {draftResult.skipped.map((item) => (
+                <li key={`skipped-${item.kind}-${item.title}`}>
+                  {String(item.title || "").toUpperCase()}
+                  {` · ${item.reason}`}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
+
+      {canReviewActivities ? (
+        <section>
+          <h2>Waiting for review</h2>
+          <p className="staff-note">
+            Drafts from the search above land here. Open Preview to see the
+            parent card: title, category, image, date, time, age, address,
+            price, and link. Publish is on that card.
+          </p>
+          <div className="staff-queues">
+            <div>
+              <h3>{`Activities (${activities.length})`}</h3>
+              <ReviewQueue
+                items={activities}
+                viewFor={activityView}
+                queueKey="activity"
+                openKey={openPreview}
+                onOpen={setOpenPreview}
+                onPublish={(id) => reviewActivity(id, "PUBLISHED")}
+                onReject={(id) => reviewActivity(id, "REJECTED")}
+              />
+            </div>
+            <div>
+              <h3>{`Events (${events.length})`}</h3>
+              <ReviewQueue
+                items={events}
+                viewFor={eventView}
+                queueKey="event"
+                openKey={openPreview}
+                onOpen={setOpenPreview}
+                onPublish={(id) => reviewEvent(id, "PUBLISHED")}
+                onReject={(id) => reviewEvent(id, "REJECTED")}
+              />
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {canReviewActivities ? (
+        <section>
+          <h2>{`Open reports (${reports.length})`}</h2>
           {reports.length === 0 ? <p>No open reports.</p> : null}
           <ul>
             {reports.map((report) => (
@@ -158,59 +695,10 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
         </section>
       ) : null}
 
-      {canReviewActivities ? (
-        <section>
-          <h2>Activities waiting for review</h2>
-          <ul>
-            {activities.map((activity) => (
-              <li key={activity.id}>
-                {String(activity.title || "").toUpperCase()}
-                <button
-                  type="button"
-                  onClick={() => reviewActivity(activity.id, "PUBLISHED")}
-                >
-                  Publish
-                </button>
-                <button
-                  type="button"
-                  onClick={() => reviewActivity(activity.id, "REJECTED")}
-                >
-                  Reject
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {canReviewActivities ? (
-        <section>
-          <h2>Events waiting for review</h2>
-          <ul>
-            {events.map((eventItem) => (
-              <li key={eventItem.id}>
-                {String(eventItem.title || "").toUpperCase()}
-                <button
-                  type="button"
-                  onClick={() => reviewEvent(eventItem.id, "PUBLISHED")}
-                >
-                  Publish
-                </button>
-                <button
-                  type="button"
-                  onClick={() => reviewEvent(eventItem.id, "REJECTED")}
-                >
-                  Reject
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
       {canReviewProviders ? (
         <section>
-          <h2>Provider applications</h2>
+          <h2>{`Provider applications (${providers.length})`}</h2>
+          {providers.length === 0 ? <p>No provider applications.</p> : null}
           <ul>
             {providers.map((provider) => (
               <li key={provider.id}>
@@ -234,13 +722,52 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
         </section>
       ) : null}
 
-      {canSeeRoles ? (
+      {canAssignRoles ? (
         <section>
           <h2>Role assignment</h2>
-          <p>
-            Super admin only. Roles are still granted in the database, using the
-            role assignment notes.
+          <p className="staff-note">
+            Super admin only. Enter an account email, choose a role, then grant
+            or revoke it. Parent stays until you revoke it here.
           </p>
+          <form onSubmit={assignRole}>
+            <label>
+              Email
+              <input
+                type="email"
+                value={roleEmail}
+                onChange={(event) => setRoleEmail(event.target.value)}
+                autoComplete="off"
+                required
+              />
+            </label>
+            <label>
+              Role
+              <select
+                value={roleCode}
+                onChange={(event) => setRoleCode(event.target.value)}
+              >
+                {roleChoices.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="staff-actions">
+              <button type="submit" value="grant">
+                Grant
+              </button>
+              <button type="submit" value="revoke">
+                Revoke
+              </button>
+              <button type="button" onClick={lookupRoles}>
+                Show roles
+              </button>
+            </div>
+          </form>
+          {assignedRoles.length ? (
+            <p className="staff-note">{`Active roles: ${assignedRoles.join(", ")}.`}</p>
+          ) : null}
         </section>
       ) : null}
     </main>
