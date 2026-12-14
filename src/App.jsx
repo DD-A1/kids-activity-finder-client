@@ -8,6 +8,46 @@ import AdminPage from "./App/AdminPage.jsx";
 
 const emptySearch = { place: "", query: "", categoryCode: "" };
 
+const staffRank = {
+  parent: 0,
+  provider: 1,
+  moderator: 2,
+  admin: 3,
+  super_admin: 4,
+};
+
+const roleLabel = (role) => {
+  if (role && typeof role === "object") {
+    return role.role_code || role.code || role.role || "";
+  }
+  return role;
+};
+
+const roleList = (value) => {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+      return trimmed.slice(1, -1).split(",");
+    }
+    return trimmed ? [trimmed] : [];
+  }
+  return [];
+};
+
+const normalizeRoles = (value) =>
+  roleList(value)
+    .map((role) =>
+      String(roleLabel(role) || "")
+        .trim()
+        .toLowerCase()
+        .replaceAll(" ", "_"),
+    )
+    .filter(Boolean);
+
+const isStaff = (roles) =>
+  roles.some((role) => (staffRank[role] ?? 0) >= staffRank.moderator);
+
 export default function App() {
   const [token, setToken] = useState(readToken);
   const [audience, setAudience] = useState(null);
@@ -27,8 +67,9 @@ export default function App() {
 
     apiRequest("/api/providers/access")
       .then((data) => {
-        setRoles(data.roles || []);
-        setWorkspace(Boolean(data.workspace));
+        const nextRoles = normalizeRoles(data.roles);
+        setRoles(nextRoles);
+        setWorkspace(Boolean(data.workspace) || isStaff(nextRoles));
       })
       .catch(() => {
         setRoles([]);

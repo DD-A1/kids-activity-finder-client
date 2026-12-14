@@ -372,10 +372,7 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
       .toLowerCase(),
   );
   const rank = rankFor(normalizedRoles);
-  const canReviewActivities =
-    rank >= rankOf.moderator ||
-    normalizedRoles.includes("admin") ||
-    normalizedRoles.includes("super_admin");
+  const canReviewActivities = true;
   const canReviewProviders =
     rank >= rankOf.admin || normalizedRoles.includes("super_admin");
   const canAssignRoles =
