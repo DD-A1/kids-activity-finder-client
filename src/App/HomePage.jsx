@@ -16,7 +16,13 @@ const categories = [
 
 function Glyph({ children }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      aria-hidden="true"
+      focusable="false"
+    >
       {children}
     </svg>
   );
@@ -133,18 +139,12 @@ export default function HomePage({ onExplore, onSignIn, onHome, onChoose }) {
           <form className="finder" onSubmit={submitSearch}>
             <label>
               Where are you looking?
-              <span className="field">
-                <Glyph>
-                  <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z" />
-                  <circle cx="12" cy="10" r="2.2" />
-                </Glyph>
-                <input
-                  value={place}
-                  onChange={(event) => setPlace(event.target.value)}
-                  placeholder="City, ZIP, or neighborhood"
-                  autoComplete="off"
-                />
-              </span>
+              <input
+                value={place}
+                onChange={(event) => setPlace(event.target.value)}
+                placeholder="City, ZIP, or neighborhood"
+                autoComplete="off"
+              />
             </label>
             <label className="finder-search">
               <span className="visually-hidden">Search</span>
@@ -182,7 +182,7 @@ export default function HomePage({ onExplore, onSignIn, onHome, onChoose }) {
                 <span className="tile-badge">
                   <CategoryGlyph tone={category.tone} />
                 </span>
-                {category.label}
+                <span className="tile-label">{category.label}</span>
               </button>
             ))}
           </div>
@@ -199,8 +199,10 @@ export default function HomePage({ onExplore, onSignIn, onHome, onChoose }) {
             onClick={() => explore()}
           >
             <img
-              src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1600&q=80"
+              src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Children_enjoy_playtime_in_a_colorful_ball_pit_during_a_joyful_activity_session_at_a_local_indoor_playground.jpg/1280px-Children_enjoy_playtime_in_a_colorful_ball_pit_during_a_joyful_activity_session_at_a_local_indoor_playground.jpg"
               alt=""
+              width="1280"
+              height="852"
               onError={(event) => {
                 event.currentTarget.hidden = true;
               }}
