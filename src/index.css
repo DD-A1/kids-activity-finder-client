@@ -407,8 +407,9 @@ header.site-header {
   min-height: 64px;
   margin: 0;
   padding: 10px 16px;
-  background: #0e4d4a;
-  color: #fff;
+  background: #fff;
+  color: #6d4ad4;
+  border-bottom: 1px solid #ece8f6;
   position: sticky;
   top: 0;
   z-index: 30;
@@ -438,23 +439,45 @@ header.site-header button {
   min-height: 0;
   margin: 0;
   background: transparent;
-  color: #fff;
-  border-radius: 8px;
+  color: #8b84a8;
+  border-radius: 12px;
   box-shadow: none;
   padding: 8px 10px;
   font-weight: 650;
   white-space: nowrap;
 }
 
+header.site-header nav.site-nav button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px 12px;
+  font-size: 0.72rem;
+  line-height: 1.1;
+}
+
+header.site-header nav.site-nav svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .site-header .site-brand {
   padding-left: 2px;
-  font-size: 1.2rem;
+  color: #6d4ad4;
+  font-size: 1.45rem;
+  font-weight: 750;
   letter-spacing: -0.03em;
 }
 
 .site-header button:hover,
 .site-header button:focus-visible {
-  background: rgba(255, 255, 255, 0.12);
+  color: #6d4ad4;
+  background: transparent;
 }
 
 main.public-home {
@@ -578,10 +601,10 @@ main.public-home {
   margin: 0;
   padding: 16px 12px;
   overflow: visible;
-  border-radius: 20px;
-  background: #fff;
-  color: #163331;
-  box-shadow: 0 10px 24px rgba(14, 77, 74, 0.08);
+  border-radius: 22px;
+  background: #eee8ff;
+  color: #2a2458;
+  box-shadow: none;
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
@@ -605,25 +628,26 @@ main.public-home {
 .public-home .category-tile:hover,
 .public-home .category-tile:focus-visible {
   transform: translateY(-2px);
-  box-shadow: 0 14px 28px rgba(14, 77, 74, 0.14);
+  box-shadow: 0 10px 22px rgba(80, 50, 150, 0.12);
 }
 
 .public-home .tile-badge {
   display: grid;
   place-items: center;
-  flex: 0 0 48px;
-  width: 48px;
-  height: 48px;
-  overflow: hidden;
-  border-radius: 16px;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
 }
 
 .public-home .tile-badge svg {
   display: block;
-  width: 26px;
-  height: 26px;
-  max-width: 26px;
-  max-height: 26px;
+  width: 32px;
+  height: 32px;
+  max-width: 32px;
+  max-height: 32px;
   stroke: currentColor;
   fill: none;
   stroke-width: 1.8;
@@ -636,33 +660,198 @@ main.public-home {
   stroke: none;
 }
 
+.public-home button.category-tile.tone-sports {
+  background: #e5f6ee;
+}
+.public-home button.category-tile.tone-education {
+  background: #eee8ff;
+}
+.public-home button.category-tile.tone-arts {
+  background: #fde8dc;
+}
+.public-home button.category-tile.tone-music {
+  background: #e6eefc;
+}
+.public-home button.category-tile.tone-recreation {
+  background: #fde8dc;
+}
+.public-home button.category-tile.tone-reading {
+  background: #eee8ff;
+}
+.public-home button.category-tile.tone-stem {
+  background: #e5f6ee;
+}
 .public-home .tone-sports .tile-badge {
-  background: #e5f6f2;
-  color: #0e7c6b;
+  color: #1b7a48;
 }
 .public-home .tone-education .tile-badge {
-  background: #e7f1fb;
-  color: #2a6fad;
+  color: #6d4ad4;
 }
 .public-home .tone-arts .tile-badge {
-  background: #fdeee6;
   color: #c45b2d;
 }
 .public-home .tone-music .tile-badge {
-  background: #f3eafb;
-  color: #7a45b5;
+  color: #3d5fd4;
 }
 .public-home .tone-recreation .tile-badge {
-  background: #e7f6ea;
-  color: #2d8a45;
+  color: #c47a2d;
 }
 .public-home .tone-reading .tile-badge {
-  background: #fff4e4;
-  color: #b57412;
+  color: #6d4ad4;
 }
 .public-home .tone-stem .tile-badge {
-  background: #e7f4f8;
-  color: #1d7d92;
+  color: #1b7a48;
+}
+
+.parent-home .parent-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.parent-home .parent-brand {
+  margin: 0;
+  color: #6d4ad4;
+  font-size: 1.45rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.parent-home .parent-marks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.parent-home .icon-button,
+.parent-home .profile-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: transparent;
+  color: #c4b6d8;
+  box-shadow: none;
+}
+
+.parent-home .profile-mark {
+  border-radius: 999px;
+  background: #efe8ff;
+  color: #6d4ad4;
+  font-weight: 750;
+}
+
+.parent-home nav.parent-nav {
+  display: flex;
+  grid-template-columns: none;
+  gap: 4px;
+  margin: 8px 0 18px;
+  padding: 8px;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 8px 22px rgba(60, 40, 120, 0.06);
+}
+
+.parent-home nav.parent-nav button {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 2px;
+  background: transparent;
+  color: #8b84a8;
+  box-shadow: none;
+  font-size: 0.72rem;
+}
+
+.parent-home nav.parent-nav button[aria-pressed="true"] {
+  color: #6d4ad4;
+}
+
+.parent-home nav.parent-nav svg,
+.parent-home .icon-button svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.parent-home .parent-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.parent-home button.category-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 92px;
+  margin: 0;
+  padding: 12px 6px;
+  border-radius: 22px;
+  background: #eee8ff;
+  color: #2a2458;
+  box-shadow: none;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.parent-home button.category-tile svg {
+  width: 28px;
+  height: 28px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.parent-home button.category-tile.tone-sports,
+.parent-home button.category-tile.tone-events,
+.parent-home button.category-tile.tone-outdoors {
+  background: #e5f6ee;
+}
+.parent-home button.category-tile.tone-sports svg,
+.parent-home button.category-tile.tone-events svg,
+.parent-home button.category-tile.tone-outdoors svg {
+  stroke: #1b7a48;
+}
+.parent-home button.category-tile.tone-arts,
+.parent-home button.category-tile.tone-camps,
+.parent-home button.category-tile.tone-attractions {
+  background: #fde8dc;
+}
+.parent-home button.category-tile.tone-arts svg,
+.parent-home button.category-tile.tone-camps svg,
+.parent-home button.category-tile.tone-attractions svg {
+  stroke: #c45b2d;
+}
+.parent-home button.category-tile.tone-learning {
+  background: #eee8ff;
+}
+.parent-home button.category-tile.tone-learning svg {
+  stroke: #6d4ad4;
+}
+.parent-home button.category-tile.tone-music {
+  background: #e6eefc;
+}
+.parent-home button.category-tile.tone-music svg {
+  stroke: #3d5fd4;
+}
+.parent-home .explore-tiles button.category-tile {
+  background: #eee8ff;
+}
+.parent-home .explore-tiles button.category-tile svg {
+  stroke: #6d4ad4;
 }
 
 main.public-home button.discover-card {
@@ -797,7 +986,7 @@ main.public-home button.discover-card span {
   }
 
   .site-header .site-brand {
-    font-size: 1.35rem;
+    font-size: 1.6rem;
   }
 
   main.public-home {

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { API_URL, apiRequest } from "./api.js";
-import { formatChild } from "./formatChild.js";
 
 const reviewsOf = (item) => (Array.isArray(item.reviews) ? item.reviews : []);
 
@@ -11,14 +10,238 @@ const activityImageSrc = (activity) => {
   return "";
 };
 
-const sportsCodes = ["SPORTS", "RECREATION"];
-const artsCodes = [
-  "ARTS_AND_CRAFTS",
-  "MUSIC",
-  "EDUCATION",
-  "READING_AND_LITERACY",
-  "STEM_AND_TECHNOLOGY",
+const parentTiles = [
+  { id: "sports", label: "Sports", icon: "ball", tone: "sports" },
+  { id: "arts", label: "Arts", icon: "palette", tone: "arts" },
+  { id: "learning", label: "Learning", icon: "learn", tone: "learning" },
+  { id: "camps", label: "Camps", icon: "tent", tone: "camps" },
+  { id: "music", label: "Music", icon: "note", tone: "music" },
+  {
+    id: "attractions",
+    label: "Attractions",
+    icon: "lion",
+    tone: "attractions",
+  },
+  { id: "events", label: "Events", icon: "party", tone: "events" },
+  { id: "outdoors", label: "Outdoors", icon: "tree", tone: "outdoors" },
 ];
+
+const exploreTiles = [
+  { id: "sports", label: "Sports", icon: "trophy" },
+  { id: "arts", label: "Arts", icon: "palette" },
+  { id: "learning", label: "Learning", icon: "book" },
+  { id: "camps", label: "Camps", icon: "tent" },
+  { id: "music", label: "Music", icon: "note" },
+  { id: "outdoors", label: "Outdoors", icon: "tree" },
+  { id: "attractions", label: "Attractions", icon: "ticket" },
+  { id: "events", label: "Events", icon: "calendar" },
+];
+
+const codeForTile = {
+  sports: "SPORTS",
+  arts: "ARTS_AND_CRAFTS",
+  learning: "EDUCATION",
+  education: "EDUCATION",
+  music: "MUSIC",
+  attractions: "RECREATION",
+  recreation: "RECREATION",
+  reading: "READING_AND_LITERACY",
+  stem: "STEM_AND_TECHNOLOGY",
+  SPORTS: "SPORTS",
+  EDUCATION: "EDUCATION",
+  ARTS_AND_CRAFTS: "ARTS_AND_CRAFTS",
+  MUSIC: "MUSIC",
+  RECREATION: "RECREATION",
+  READING_AND_LITERACY: "READING_AND_LITERACY",
+  STEM_AND_TECHNOLOGY: "STEM_AND_TECHNOLOGY",
+};
+
+function ParentIcon({ name }) {
+  const paths = {
+    ball: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 0v16M4.6 9.2h14.8M4.6 14.8h14.8",
+    palette:
+      "M12 4.5a7.5 7.5 0 1 0 0 15h1.5a1.7 1.7 0 0 0 0-3.4H12a2 2 0 0 1-1.8-2.6A6.2 6.2 0 0 1 12 4.5Z",
+    learn: "M9 4h6v6l-3 2-3-2V4ZM8 18h8M10 18v-3M14 18v-3",
+    tent: "M4 18 12 5l8 13H4ZM12 18v-6",
+    note: "M9 17.5V7l10-2v10.2M6.8 17.5a2.2 2.2 0 1 0 0.1 0M16.8 15.2a2.2 2.2 0 1 0 0.1 0",
+    lion: "M12 8.5a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4ZM8.2 8.2 6.2 6.6M15.8 8.2 17.8 6.6M8.2 15.8 6.2 17.4M15.8 15.8 17.8 17.4M12 5.2V3.5M12 18.8V20.5",
+    party: "M5 19 13 5l6 6-8 8H5v-0ZM13 5l2.5 2.5M16.5 7.5 19 6",
+    tree: "M12 20v-5M8 15h8l-2.2-3.2H16L12 6 8 11.8h2.2L8 15Z",
+    trophy:
+      "M8 5h8v4a4 4 0 0 1-8 0V5ZM6 6H8M16 6h2M8 6a4 4 0 0 0-3 3.5A3 3 0 0 0 8 12M16 6a4 4 0 0 1 3 3.5A3 3 0 0 1 16 12M12 13v3M9 19h6",
+    book: "M12 6.2C10.6 5 8.8 4.4 5 4.4v13.2c3.8 0 5.6.6 7 1.8 1.4-1.2 3.2-1.8 7-1.8V4.4c-3.8 0-5.6.6-7 1.8ZM12 6.2v13.2",
+    ticket:
+      "M4 8.5A2.5 2.5 0 0 1 6.5 6h11A2.5 2.5 0 0 1 20 8.5v2a2 2 0 0 0 0 4v1a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 15.5v-1a2 2 0 0 0 0-4v-2Z",
+    calendar:
+      "M6 5.5h12A1.5 1.5 0 0 1 19.5 7v11a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V7A1.5 1.5 0 0 1 6 5.5ZM8 4v3M16 4v3M4.5 10h15",
+    home: "M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-8.5Z",
+    search: "M11 6.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM15 15l4 4",
+    heart:
+      "M12 18s-6.2-3.7-6.2-8A3.4 3.4 0 0 1 12 8a3.4 3.4 0 0 1 6.2 2c0 4.3-6.2 8-6.2 8Z",
+    person:
+      "M12 12a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 12 12ZM6.5 19.2a5.5 5.5 0 0 1 11 0",
+    back: "M15 6 9 12l6 6",
+    sliders: "M5 7h14M5 12h14M5 17h14M8 7v0M14 12v0M10 17v0",
+  };
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d={paths[name] || paths.ball}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+const listingText = (item) =>
+  `${item.title || ""} ${item.short_description || ""} ${item.description || ""} ${item.venue_name || ""} ${item.address_line_1 || ""}`;
+
+const categoryLabel = (item) => {
+  if (item.category_name) return item.category_name;
+  const names = {
+    SPORTS: "Sports",
+    ARTS_AND_CRAFTS: "Arts",
+    EDUCATION: "Learning",
+    READING_AND_LITERACY: "Learning",
+    STEM_AND_TECHNOLOGY: "Learning",
+    MUSIC: "Music",
+    RECREATION: "Attractions",
+  };
+  return (
+    names[item.category_code] ||
+    (item.kind === "event" ? "Events" : "Activities")
+  );
+};
+
+const cityOf = (item) => {
+  const stated = String(item.city || item.city_name || "").trim();
+  if (stated) return stated;
+  const address = [item.address_line_1, item.address_line_2]
+    .map((value) => String(value || "").trim())
+    .filter(Boolean)
+    .join(", ");
+  const withComma = address.match(
+    /,\s*([A-Za-z][A-Za-z .'-]{0,40}?),\s*([A-Z]{2})\b/,
+  );
+  if (withComma) return `${withComma[1].trim()}, ${withComma[2]}`;
+  const withZip = address.match(
+    /,\s*([A-Za-z][A-Za-z .'-]{0,40}?)\s+([A-Z]{2})\s+\d{5}\b/,
+  );
+  if (withZip) return `${withZip[1].trim()}, ${withZip[2]}`;
+  return "";
+};
+
+const ageLabel = (item) => {
+  const minimum = item.minimum_age_months;
+  const maximum = item.maximum_age_months;
+  const years = (months) => Math.floor(Number(months) / 12);
+  if (
+    minimum !== null &&
+    minimum !== undefined &&
+    maximum !== null &&
+    maximum !== undefined
+  ) {
+    if (Number(minimum) < 24 || Number(maximum) < 24)
+      return `Ages ${minimum}–${maximum} mo`;
+    return `Ages ${years(minimum)}–${years(maximum)}`;
+  }
+  const text = `${item.short_description || ""} ${item.description || ""}`;
+  if (/\ball ages\b/i.test(text)) return "All ages";
+  const span = text.match(/\bAges?\s+(\d+)\s+through\s+(\d+)\s+years/i);
+  if (span) return `Ages ${span[1]}–${span[2]}`;
+  const grades = text.match(/\bGrades?\s+(\d+)\s+through\s+(\d+)/i);
+  if (grades) return `Grades ${grades[1]}–${grades[2]}`;
+  const kinder = text.match(/Kindergarten through grade\s+(\d+)/i);
+  if (kinder) return `Kindergarten–grade ${kinder[1]}`;
+  const plus = text.match(/\bAges?\s+(\d+)\s+and up/i);
+  if (plus) return `Ages ${plus[1]}+`;
+  return "";
+};
+
+const shortLine = (item) => {
+  const raw = String(item.short_description || item.description || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const cleaned = raw
+    .replace(/Found on a public page\./gi, "")
+    .replace(/Not published\./gi, "")
+    .replace(/Source:\s*https?:\/\/\S+/gi, "")
+    .replace(/Public image:\s*https?:\/\/\S+/gi, "")
+    .replace(/Price \$[\d.]+\./gi, "")
+    .replace(/\bKids [\w\s]+ (?:class|camp|club)\./gi, "")
+    .trim();
+  if (!cleaned) return "";
+  const sentence = cleaned.split(/(?<=[.!])\s/)[0];
+  return sentence.length > 88 ? `${sentence.slice(0, 85).trim()}…` : sentence;
+};
+
+const priceAmount = (item) => {
+  if (item.is_free === true) return 0;
+  if (
+    item.price_amount === null ||
+    item.price_amount === undefined ||
+    item.price_amount === ""
+  )
+    return null;
+  const amount = Number(item.price_amount);
+  return Number.isFinite(amount) ? amount : null;
+};
+
+const priceLabel = (item) => {
+  const amount = priceAmount(item);
+  if (amount === null) return "";
+  if (amount === 0) return "Free";
+  const shown = Number.isInteger(amount)
+    ? String(amount)
+    : amount.toFixed(2).replace(/\.00$/, "");
+  return `$${shown}`;
+};
+
+const childLine = (child) => {
+  const name =
+    String(child.display_name || child.first_name || "Child").trim() || "Child";
+  const months = ageInMonths(child);
+  if (!Number.isInteger(months)) return name;
+  const age =
+    months < 24
+      ? `${months} ${months === 1 ? "month" : "months"}`
+      : `${Math.floor(months / 12)} ${Math.floor(months / 12) === 1 ? "year" : "years"}`;
+  return `${name}, ${age}`;
+};
+
+const matchesTile = (item, tile) => {
+  if (!tile) return true;
+  const text = listingText(item);
+  if (tile === "camps") return /\bcamps?\b/i.test(text);
+  if (tile === "events") return item.kind === "event";
+  if (tile === "outdoors")
+    return /\boutdoor|\bpark\b|\bgarden\b|\btrail\b|\bplayground\b/i.test(text);
+  const code = codeForTile[tile];
+  if (!code) return false;
+  return item.category_code === code;
+};
+
+const settingOf = (item) => {
+  const text = listingText(item).toLowerCase();
+  const outdoor = /\boutdoor|\bpark\b|\bgarden\b|\btrail\b|\bplayground\b/.test(
+    text,
+  );
+  const indoor =
+    /\bindoor\b|\bstudio\b|\bmuseum\b|\bclassroom\b|\blibrary\b/.test(text);
+  if (outdoor && !indoor) return "outdoor";
+  if (indoor && !outdoor) return "indoor";
+  return "";
+};
 
 const ageInMonths = (child) => {
   const birthText = String(child.date_of_birth || "").slice(0, 10);
@@ -302,6 +525,26 @@ export default function HouseholdPage({
   const [calendarDate, setCalendarDate] = useState("");
   const [calendarQuery, setCalendarQuery] = useState("");
   const [calendarRequest, setCalendarRequest] = useState(null);
+  const [parentView, setParentView] = useState(
+    browse || initialQuery || initialLocation || initialCategoryCode
+      ? "explore"
+      : "home",
+  );
+  const [exploreQuery, setExploreQuery] = useState(initialQuery);
+  const [dashQuery, setDashQuery] = useState("");
+  const [exploreTile, setExploreTile] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [openDetail, setOpenDetail] = useState("");
+  const [filters, setFilters] = useState({
+    childId: "",
+    date: "",
+    customDate: "",
+    distance: "",
+    price: "",
+    setting: "",
+    type: "",
+    sort: "recommended",
+  });
 
   useEffect(() => {
     apiRequest("/api/activities/categories")
@@ -343,12 +586,15 @@ export default function HouseholdPage({
       }
       setUnmatchedCategory(false);
       setCategoryId(String(match.id));
+      setExploreTile(match.category_code);
+      setParentView("explore");
       return;
     }
     if (browse || query || place) {
       appliedHomeSearch.current = true;
       setUnmatchedCategory(false);
       setSection("all");
+      setParentView("explore");
     }
   }, [browse, initialCategoryCode, initialQuery, initialLocation, categories]);
 
@@ -630,41 +876,6 @@ export default function HouseholdPage({
     />
   );
 
-  const rowsFor = (codes) => {
-    const activities = [];
-    const events = [];
-    for (const code of codes) {
-      const bucket = byCategory[code];
-      if (!bucket) continue;
-      activities.push(...bucket.activities);
-      events.push(...bucket.events);
-    }
-    return {
-      activities: uniqueById(activities),
-      events: uniqueById(events),
-    };
-  };
-
-  const childAges = children
-    .map(ageInMonths)
-    .filter((months) => Number.isInteger(months));
-  const ageActivities =
-    childAges.length === 0
-      ? []
-      : allActivities.filter((activity) =>
-          childAges.some((months) => matchesAge(activity, months)),
-        );
-  const weekend = thisWeekend();
-  const weekendEvents = uniqueById(
-    Object.values(byCategory)
-      .flatMap((bucket) => bucket.events || [])
-      .filter((eventItem) => {
-        const date = String(eventItem.event_date || "").slice(0, 10);
-        return date >= weekend.start && date <= weekend.end;
-      }),
-  );
-  const sports = rowsFor(sportsCodes);
-  const arts = rowsFor(artsCodes);
   const calendarNeedle = String(calendarRequest?.query || "")
     .trim()
     .toLowerCase();
@@ -722,56 +933,869 @@ export default function HouseholdPage({
     );
   };
 
-  const keyword = String(initialQuery || "")
-    .trim()
-    .toLowerCase();
-  const placeFilter = location.trim();
-  const activityEmpty = unmatchedCategory
-    ? "Nothing in this category yet."
-    : categoryId && placeFilter
-      ? "Nothing matches that place in this category yet."
-      : categoryId
-        ? "Nothing in this category yet."
-        : placeFilter
-          ? "Nothing matches that place yet."
-          : "No published activities in this view.";
-  const eventEmpty = unmatchedCategory
-    ? "Nothing in this category yet."
-    : categoryId && placeFilter
-      ? "Nothing matches that place in this category yet."
-      : categoryId
-        ? "Nothing in this category yet."
-        : placeFilter
-          ? "Nothing matches that place yet."
-          : "No published events in this view.";
-  const listedActivities = keyword
-    ? activities.filter((activity) =>
-        `${activity.title || ""} ${activity.description || ""}`
-          .toLowerCase()
-          .includes(keyword),
-      )
-    : activities;
+  const catalog = (() => {
+    const rows = [];
+    const seen = new Set();
+    for (const [code, bucket] of Object.entries(byCategory)) {
+      for (const activity of bucket.activities || []) {
+        const key = `${code}:activity:${activity.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        rows.push({ ...activity, category_code: code, kind: "activity" });
+      }
+      for (const eventItem of bucket.events || []) {
+        const key = `${code}:event:${eventItem.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        rows.push({ ...eventItem, category_code: code, kind: "event" });
+      }
+    }
+    return rows;
+  })();
+
+  const detailKey = (item) =>
+    `${item.category_code || ""}:${item.kind}:${item.id}`;
+  const tileOn = (id) =>
+    exploreTile === id ||
+    (Boolean(codeForTile[id]) && codeForTile[id] === exploreTile);
+  const today = new Date();
+  const todayIso = isoDate(today);
+  const tomorrowIso = isoDate(
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
+  );
+  const weekend = thisWeekend();
+  const selectedChild = children.find(
+    (child) => String(child.id) === String(filters.childId),
+  );
+  const selectedMonths = selectedChild ? ageInMonths(selectedChild) : null;
+  const placeNeedle = location.trim().toLowerCase();
+  const searchNeedle = exploreQuery.trim().toLowerCase();
+
+  const ageMatches = (item) => {
+    if (!Number.isInteger(selectedMonths)) return true;
+    const hasRange =
+      (item.minimum_age_months !== null &&
+        item.minimum_age_months !== undefined) ||
+      (item.maximum_age_months !== null &&
+        item.maximum_age_months !== undefined);
+    if (hasRange) return matchesAge(item, selectedMonths);
+    const text = `${item.short_description || ""} ${item.description || ""}`;
+    const span = text.match(/\bAges?\s+(\d+)\s+through\s+(\d+)\s+years/i);
+    if (span) {
+      const minimum = Number(span[1]) * 12;
+      const maximum = Number(span[2]) * 12 + 11;
+      return selectedMonths >= minimum && selectedMonths <= maximum;
+    }
+    if (/\ball ages\b/i.test(text)) return true;
+    return false;
+  };
+
+  const dateMatches = (item) => {
+    if (!filters.date) return true;
+    const date = String(item.event_date || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    if (filters.date === "today") return date === todayIso;
+    if (filters.date === "tomorrow") return date === tomorrowIso;
+    if (filters.date === "weekend")
+      return date >= weekend.start && date <= weekend.end;
+    if (filters.date === "custom")
+      return Boolean(filters.customDate) && date === filters.customDate;
+    return true;
+  };
+
+  const priceMatches = (item) => {
+    if (!filters.price) return true;
+    const amount = priceAmount(item);
+    if (filters.price === "free") return amount === 0;
+    if (amount === null) return false;
+    if (filters.price === "under-25") return amount < 25;
+    if (filters.price === "25-50") return amount >= 25 && amount <= 50;
+    if (filters.price === "50-plus") return amount > 50;
+    return true;
+  };
+
+  const exploreRows = catalog.filter((item) => {
+    if (!matchesTile(item, exploreTile)) return false;
+    if (searchNeedle) {
+      const haystack =
+        `${listingText(item)} ${categoryLabel(item)} ${cityOf(item)}`.toLowerCase();
+      if (!haystack.includes(searchNeedle)) return false;
+    }
+    if (placeNeedle) {
+      const haystack =
+        `${listingText(item)} ${item.address_line_2 || ""}`.toLowerCase();
+      if (!haystack.includes(placeNeedle)) return false;
+    }
+    if (!dateMatches(item) || !priceMatches(item) || !ageMatches(item))
+      return false;
+    if (filters.setting && settingOf(item) !== filters.setting) return false;
+    if (filters.type === "event" && item.kind !== "event") return false;
+    if (filters.type === "recurring" && item.kind !== "activity") return false;
+    return true;
+  });
+  if (filters.sort === "price") {
+    exploreRows.sort((left, right) => {
+      const leftAmount = priceAmount(left);
+      const rightAmount = priceAmount(right);
+      if (leftAmount === null && rightAmount === null) return 0;
+      if (leftAmount === null) return 1;
+      if (rightAmount === null) return -1;
+      return leftAmount - rightAmount;
+    });
+  }
+
+  const highlights = [...catalog]
+    .sort((left, right) => {
+      const rank = (item) => (activityImageSrc(item) ? 0 : 1);
+      return rank(left) - rank(right);
+    })
+    .slice(0, 4);
+
+  const savedRows = [
+    ...favorites.map(
+      (row) =>
+        catalog.find(
+          (item) => item.kind === "activity" && item.id === row.id,
+        ) || { ...row, kind: "activity" },
+    ),
+    ...eventFavorites.map(
+      (row) =>
+        catalog.find((item) => item.kind === "event" && item.id === row.id) || {
+          ...row,
+          kind: "event",
+        },
+    ),
+  ];
+
+  const savedAlready = (item) => {
+    const list = item.kind === "event" ? eventFavorites : favorites;
+    return list.some((row) => row.id === item.id);
+  };
+
+  const saveItem = (item) => {
+    const path =
+      item.kind === "event"
+        ? `/api/events/${item.id}/favorite`
+        : `/api/activities/${item.id}/favorite`;
+    const refresh =
+      item.kind === "event"
+        ? "/api/events/favorites"
+        : "/api/activities/favorites";
+    apiRequest(path, { method: "POST" })
+      .then(() => apiRequest(refresh))
+      .then((data) => {
+        if (item.kind === "event") setEventFavorites(data.favorites || []);
+        else setFavorites(data.favorites || []);
+      })
+      .catch((requestError) => setError(requestError.message));
+  };
+
+  const openListing = (item) => {
+    const key = detailKey(item);
+    setOpenDetail((current) => (current === key ? "" : key));
+  };
+
+  const chooseTile = (tile) => {
+    setExploreTile(tile);
+    setUnmatchedCategory(false);
+    setOpenDetail("");
+    setParentView("explore");
+  };
+
+  const setFilter = (name, value) => {
+    setFilters((current) => ({ ...current, [name]: value }));
+  };
+
+  const profileMark = (() => {
+    const child = children[0];
+    const name = String(child?.display_name || child?.first_name || "P").trim();
+    return (name[0] || "P").toUpperCase();
+  })();
+
+  const view = signedInParent ? parentView : "explore";
   const authRequired =
     String(error || "")
       .trim()
       .toLowerCase() === "authentication required";
+  const showingLabel = location.trim()
+    ? `Showing activities near ${location.trim()}`
+    : "Showing activities";
+
+  const renderDetails = (item) => {
+    if (openDetail !== detailKey(item)) return null;
+    const isEvent = item.kind === "event";
+    const mine = reviewsOf(item).find((review) => review.mine);
+    const showReport =
+      reportTarget &&
+      ((!isEvent &&
+        reportTarget.type === "activity" &&
+        reportTarget.id === item.id) ||
+        (reportTarget.type === "review" &&
+          reviewsOf(item).some((review) => review.id === reportTarget.id)));
+    const ratingValue = isEvent ? eventRatings[item.id] : ratings[item.id];
+    const commentValue = isEvent ? eventComments[item.id] : comments[item.id];
+    const attestedValue = isEvent ? eventAttested[item.id] : attested[item.id];
+    const setRating = isEvent ? setEventRatings : setRatings;
+    const setComment = isEvent ? setEventComments : setComments;
+    const setAttest = isEvent ? setEventAttested : setAttested;
+    const reviewPath = isEvent
+      ? `/api/events/${item.id}/parent-reviews`
+      : `/api/activities/${item.id}/parent-reviews`;
+    const link = (() => {
+      const href = String(
+        item.registration_url || item.online_url || "",
+      ).trim();
+      try {
+        const parsed = new URL(href);
+        return parsed.protocol === "http:" || parsed.protocol === "https:"
+          ? href
+          : "";
+      } catch {
+        return "";
+      }
+    })();
+    const clock = String(item.start_time || item.start_at || "");
+    const clockMatch =
+      clock.match(/T(\d{2}:\d{2})/) || clock.match(/^(\d{2}:\d{2})/);
+    const place = listingPlace(item);
+    const date = listingDate(item);
+    const price = priceLabel(item);
+    const ages = ageLabel(item);
+    const city = cityOf(item);
+    return (
+      <div className="listing-detail">
+        {item.description ? <p>{item.description}</p> : null}
+        {city ? <p>{city}</p> : null}
+        {place ? <p>{place}</p> : null}
+        {date ? <p>{date}</p> : null}
+        {clockMatch ? <p>{clockMatch[1]}</p> : null}
+        {ages ? <p>{ages}</p> : null}
+        {price ? <p>{price}</p> : null}
+        {link ? (
+          <p>
+            <a href={link} target="_blank" rel="noopener noreferrer">
+              Registration
+            </a>
+          </p>
+        ) : null}
+        {signedInParent ? (
+          <>
+            <button type="button" onClick={() => saveItem(item)}>
+              {savedAlready(item) ? "Saved" : "Save"}
+            </button>
+            {!isEvent ? (
+              <button
+                type="button"
+                onClick={() => openReport({ type: "activity", id: item.id })}
+              >
+                Report
+              </button>
+            ) : null}
+            <ul>
+              {reviewsOf(item).map((review) => (
+                <li key={review.id}>
+                  {review.rating} out of 5. {review.review_text}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openReport({ type: "review", id: review.id })
+                    }
+                  >
+                    Report
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {showReport ? reportForm : null}
+            <form
+              onSubmit={(event) =>
+                saveReview(
+                  event,
+                  reviewPath,
+                  mine,
+                  ratingValue,
+                  commentValue,
+                  attestedValue,
+                )
+              }
+            >
+              <label>
+                Rating
+                <select
+                  value={ratingValue || ""}
+                  onChange={(event) =>
+                    setRating((current) => ({
+                      ...current,
+                      [item.id]: event.target.value,
+                    }))
+                  }
+                  required
+                >
+                  <option value="">Choose a rating</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                </select>
+              </label>
+              <label>
+                Comment
+                <input
+                  value={commentValue || ""}
+                  onChange={(event) =>
+                    setComment((current) => ({
+                      ...current,
+                      [item.id]: event.target.value,
+                    }))
+                  }
+                  required
+                />
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={Boolean(attestedValue)}
+                  onChange={(event) =>
+                    setAttest((current) => ({
+                      ...current,
+                      [item.id]: event.target.checked,
+                    }))
+                  }
+                  required
+                />
+                I am reviewing my own experience.
+              </label>
+              <button type="submit">
+                {mine ? "Update review" : "Save review"}
+              </button>
+            </form>
+          </>
+        ) : null}
+      </div>
+    );
+  };
+
+  const dashCard = (item) => {
+    const city = cityOf(item);
+    const ages = ageLabel(item);
+    const meta = [city, ages].filter(Boolean).join(" · ");
+    const blurb = shortLine(item);
+    const price = priceLabel(item);
+    return (
+      <li className="dash-card" key={detailKey(item)}>
+        <div className="listing-media">
+          <ActivityImage activity={item} />
+        </div>
+        <div className="listing-copy">
+          <strong>{item.title || "Untitled"}</strong>
+          <span className={`kind-badge kind-${item.kind}`}>
+            {item.kind === "event" ? "Events" : "Activities"}
+          </span>
+          {meta ? <span className="listing-place">{meta}</span> : null}
+          {blurb ? <span className="listing-blurb">{blurb}</span> : null}
+          {price ? <strong className="card-price">{price}</strong> : null}
+          <button
+            type="button"
+            className="view-link"
+            onClick={() => openListing(item)}
+          >
+            {item.kind === "event" ? "View event →" : "View activity →"}
+          </button>
+          {renderDetails(item)}
+        </div>
+      </li>
+    );
+  };
+
+  const exploreRow = (item) => {
+    const meta = [categoryLabel(item), ageLabel(item)]
+      .filter(Boolean)
+      .join(" · ");
+    const city = cityOf(item);
+    const price = priceLabel(item);
+    return (
+      <li className="explore-row" key={detailKey(item)}>
+        <div className="listing-media">
+          <ActivityImage activity={item} />
+        </div>
+        <div className="listing-copy">
+          {meta ? <span className="explore-meta">{meta}</span> : null}
+          {city ? <span className="listing-place">{city}</span> : null}
+          {price ? <span className="explore-price">{price}</span> : null}
+          {signedInParent ? (
+            <button
+              type="button"
+              className="save-link"
+              onClick={() => saveItem(item)}
+            >
+              <ParentIcon name="heart" />
+              {savedAlready(item)
+                ? "Saved"
+                : `Save ${item.kind === "event" ? "event" : "activity"}`}
+            </button>
+          ) : null}
+        </div>
+      </li>
+    );
+  };
 
   return (
     <main className="parent-home">
-      <h1>ZenGoPlay</h1>
-      <div className="account-actions">
-        <button type="button" onClick={onHome}>
-          Home
-        </button>
+      <div className="parent-top">
+        <p className="parent-brand">ZenGoPlay</p>
         {signedInParent ? (
-          <button type="button" onClick={onLogOut}>
-            Log out
-          </button>
+          <div className="parent-marks">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Saved"
+              onClick={() => setParentView("saved")}
+            >
+              <ParentIcon name="heart" />
+            </button>
+            <button
+              type="button"
+              className="profile-mark"
+              aria-label="Profile"
+              onClick={() => setParentView("profile")}
+            >
+              {profileMark}
+            </button>
+          </div>
         ) : null}
       </div>
       {signedInParent ? (
+        <nav className="parent-nav" aria-label="Parent">
+          {[
+            ["home", "Home", "home"],
+            ["explore", "Explore", "search"],
+            ["saved", "Saved", "heart"],
+            ["calendar", "Calendar", "calendar"],
+            ["profile", "Profile", "person"],
+          ].map(([id, label, icon]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={view === id}
+              onClick={() => {
+                setParentView(id);
+                setOpenDetail("");
+              }}
+            >
+              <ParentIcon name={icon} />
+              {label}
+            </button>
+          ))}
+        </nav>
+      ) : null}
+      {message ? <p className="status-line">{message}</p> : null}
+      {authRequired ? (
+        <AccountPrompt onSignIn={onSignIn} onCreateAccount={onCreateAccount} />
+      ) : error ? (
+        <p className="status-line">{error}</p>
+      ) : null}
+
+      {view === "home" ? (
+        <section className="dashboard" aria-label="Dashboard">
+          <h1>Welcome back!</h1>
+          {children.length === 0 ? (
+            <p>Add a child on Profile to see their name and age here.</p>
+          ) : (
+            <ul className="welcome-children">
+              {children.map((child) => (
+                <li key={child.id}>{childLine(child)}</li>
+              ))}
+            </ul>
+          )}
+          <p className="welcome-line">
+            Ready to find your family&apos;s next adventure?
+          </p>
+          <form
+            className="dash-search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setExploreQuery(dashQuery.trim());
+              setOpenDetail("");
+              setParentView("explore");
+            }}
+          >
+            <h2>Find something fun to do!</h2>
+            <label>
+              <span className="visually-hidden">Search</span>
+              <input
+                value={dashQuery}
+                onChange={(event) => setDashQuery(event.target.value)}
+                placeholder="Search activities, events, places..."
+              />
+            </label>
+            <div className="dash-search-row">
+              <label>
+                Place
+                <input
+                  value={location}
+                  onChange={(event) => setLocation(event.target.value)}
+                  placeholder="Near me"
+                />
+              </label>
+              <label>
+                Date
+                <select
+                  value={filters.date}
+                  onChange={(event) => setFilter("date", event.target.value)}
+                >
+                  <option value="">Any date</option>
+                  <option value="today">Today</option>
+                  <option value="tomorrow">Tomorrow</option>
+                  <option value="weekend">This weekend</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </label>
+            </div>
+            <button type="submit">Search</button>
+          </form>
+          <div className="section-head">
+            <h2>Explore categories</h2>
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => chooseTile("")}
+            >
+              See all →
+            </button>
+          </div>
+          <div className="parent-tiles">
+            {parentTiles.map((tile) => (
+              <button
+                key={tile.id}
+                type="button"
+                className={`category-tile tone-${tile.tone}`}
+                onClick={() => chooseTile(tile.id)}
+              >
+                <ParentIcon name={tile.icon} />
+                {tile.label}
+              </button>
+            ))}
+          </div>
+          {highlights.length === 0 ? (
+            <p>Nothing published yet.</p>
+          ) : (
+            <ul className="dash-list">{highlights.map(dashCard)}</ul>
+          )}
+        </section>
+      ) : null}
+
+      {view === "explore" ? (
+        <section className="explore-page" aria-label="Explore activities">
+          <button
+            type="button"
+            className="back-link"
+            onClick={() => (signedInParent ? setParentView("home") : onHome())}
+          >
+            <ParentIcon name="back" />
+            {signedInParent ? "Back to dashboard" : "Home"}
+          </button>
+          <h1>Explore activities</h1>
+          <p className="welcome-line">Find something fun for your family.</p>
+          <form
+            className="explore-search"
+            onSubmit={(event) => event.preventDefault()}
+          >
+            <label>
+              <span className="visually-hidden">Search</span>
+              <input
+                value={exploreQuery}
+                onChange={(event) => setExploreQuery(event.target.value)}
+                placeholder="Search activities, classes, places..."
+              />
+            </label>
+          </form>
+          <div className="section-head">
+            <span />
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => setExploreTile("")}
+            >
+              All categories
+            </button>
+          </div>
+          <div className="parent-tiles explore-tiles">
+            {exploreTiles.map((tile) => (
+              <button
+                key={tile.id}
+                type="button"
+                className="category-tile"
+                aria-pressed={tileOn(tile.id)}
+                onClick={() =>
+                  setExploreTile(exploreTile === tile.id ? "" : tile.id)
+                }
+              >
+                <ParentIcon name={tile.icon} />
+                {tile.label}
+              </button>
+            ))}
+          </div>
+          <div className="filter-bar">
+            <button
+              type="button"
+              className="text-link"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <ParentIcon name="sliders" />
+              Filters
+            </button>
+          </div>
+          {filtersOpen ? (
+            <form
+              className="filter-panel"
+              onSubmit={(event) => event.preventDefault()}
+            >
+              <fieldset>
+                <legend>Child&apos;s age</legend>
+                {children.length === 0 ? (
+                  <p>Add a child on Profile to filter by age.</p>
+                ) : (
+                  <div className="chip-row">
+                    <button
+                      type="button"
+                      aria-pressed={filters.childId === ""}
+                      onClick={() => setFilter("childId", "")}
+                    >
+                      Any age
+                    </button>
+                    {children.map((child) => (
+                      <button
+                        key={child.id}
+                        type="button"
+                        aria-pressed={
+                          String(filters.childId) === String(child.id)
+                        }
+                        onClick={() => setFilter("childId", String(child.id))}
+                      >
+                        {childLine(child)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
+              <fieldset>
+                <legend>Category</legend>
+                <div className="chip-row">
+                  <button
+                    type="button"
+                    aria-pressed={exploreTile === ""}
+                    onClick={() => setExploreTile("")}
+                  >
+                    Any
+                  </button>
+                  {categories.map((category) => (
+                    <button
+                      key={category.id}
+                      type="button"
+                      aria-pressed={
+                        exploreTile === category.category_code ||
+                        codeForTile[exploreTile] === category.category_code
+                      }
+                      onClick={() => setExploreTile(category.category_code)}
+                    >
+                      {category.category_name}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    aria-pressed={exploreTile === "camps"}
+                    onClick={() => setExploreTile("camps")}
+                  >
+                    Camps
+                  </button>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Date</legend>
+                <div className="chip-row">
+                  {[
+                    ["", "Any date"],
+                    ["today", "Today"],
+                    ["tomorrow", "Tomorrow"],
+                    ["weekend", "This weekend"],
+                    ["custom", "Custom"],
+                  ].map(([value, label]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={filters.date === value}
+                      onClick={() => setFilter("date", value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {filters.date === "custom" ? (
+                  <label>
+                    Custom date
+                    <input
+                      type="date"
+                      value={filters.customDate}
+                      onChange={(event) =>
+                        setFilter("customDate", event.target.value)
+                      }
+                    />
+                  </label>
+                ) : null}
+              </fieldset>
+              <fieldset>
+                <legend>Distance</legend>
+                <label>
+                  Place
+                  <input
+                    value={location}
+                    onChange={(event) => setLocation(event.target.value)}
+                    placeholder="City, ZIP, or address"
+                  />
+                </label>
+                {places.length > 0 ? (
+                  <ul className="place-list">
+                    {places.map((place) => (
+                      <li key={place}>
+                        <button
+                          type="button"
+                          onClick={() => setLocation(place)}
+                        >
+                          {place}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <div className="chip-row">
+                  {["5", "10", "25", "50"].map((miles) => (
+                    <button
+                      key={miles}
+                      type="button"
+                      aria-pressed={filters.distance === miles}
+                      onClick={() =>
+                        setFilter(
+                          "distance",
+                          filters.distance === miles ? "" : miles,
+                        )
+                      }
+                    >
+                      {miles} miles
+                    </button>
+                  ))}
+                </div>
+                {filters.distance ? (
+                  <p>
+                    Listings do not include miles. A place you type narrows the
+                    list.
+                  </p>
+                ) : null}
+              </fieldset>
+              <fieldset>
+                <legend>Price</legend>
+                <div className="chip-row">
+                  {[
+                    ["", "Any price"],
+                    ["free", "Free"],
+                    ["under-25", "Under $25"],
+                    ["25-50", "$25–$50"],
+                    ["50-plus", "$50+"],
+                  ].map(([value, label]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={filters.price === value}
+                      onClick={() => setFilter("price", value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Setting</legend>
+                <div className="chip-row">
+                  {[
+                    ["", "Any setting"],
+                    ["indoor", "Indoor"],
+                    ["outdoor", "Outdoor"],
+                  ].map(([value, label]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={filters.setting === value}
+                      onClick={() => setFilter("setting", value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Type</legend>
+                <div className="chip-row">
+                  {[
+                    ["", "Any type"],
+                    ["event", "One-time event"],
+                    ["recurring", "Recurring"],
+                  ].map(([value, label]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={filters.type === value}
+                      onClick={() => setFilter("type", value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            </form>
+          ) : null}
+          <div className="result-head">
+            <p>{showingLabel}</p>
+            <label>
+              Sort
+              <select
+                value={filters.sort}
+                onChange={(event) => setFilter("sort", event.target.value)}
+              >
+                <option value="recommended">Recommended</option>
+                <option value="price">Price</option>
+              </select>
+            </label>
+          </div>
+          {unmatchedCategory ? <p>Nothing in this category yet.</p> : null}
+          {exploreRows.length === 0 ? (
+            <p>Nothing matches these filters.</p>
+          ) : (
+            <ul className="explore-list">{exploreRows.map(exploreRow)}</ul>
+          )}
+          {!signedInParent && !authRequired ? (
+            <AccountPrompt
+              onSignIn={onSignIn}
+              onCreateAccount={onCreateAccount}
+            />
+          ) : null}
+        </section>
+      ) : null}
+
+      {view === "saved" ? (
+        <section aria-label="Saved">
+          <h1>Saved</h1>
+          {savedRows.length === 0 ? (
+            <p>Nothing saved yet.</p>
+          ) : (
+            <ul className="explore-list">{savedRows.map(exploreRow)}</ul>
+          )}
+        </section>
+      ) : null}
+
+      {view === "calendar" ? (
         <section className="calendar-search" aria-labelledby="calendar-heading">
-          <h2 id="calendar-heading">Calendar</h2>
+          <h1 id="calendar-heading">Calendar</h1>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -814,492 +1838,10 @@ export default function HouseholdPage({
           )}
         </section>
       ) : null}
-      <h2>What&apos;s happening near me</h2>
-      <form onSubmit={(event) => event.preventDefault()}>
-        <label>
-          City, ZIP, or address
-          <input
-            value={location}
-            placeholder="Start typing a city, ZIP, or street"
-            onChange={(event) => setLocation(event.target.value)}
-          />
-        </label>
-        {places.length > 0 ? (
-          <ul className="place-list">
-            {places.map((place) => (
-              <li key={`near-${place}`}>
-                <button type="button" onClick={() => setLocation(place)}>
-                  {place}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </form>
-      <PlaceMap place={location} />
-      {location.trim() ? (
-        guideRows(
-          nearActivities.filter(
-            (item) =>
-              !keyword ||
-              `${item.title || ""} ${item.description || ""}`
-                .toLowerCase()
-                .includes(keyword),
-          ),
-          nearEvents.filter(
-            (item) =>
-              !keyword ||
-              `${item.title || ""} ${item.description || ""}`
-                .toLowerCase()
-                .includes(keyword),
-          ),
-          keyword
-            ? "Nothing matches that search."
-            : "Nothing matches that place yet.",
-          "near",
-        )
-      ) : (
-        <p>Add a city, ZIP, or address.</p>
-      )}
-      <h2>Activities for my child&apos;s age</h2>
-      {children.length === 0 ? (
-        <p>Add a child to see activities for their age.</p>
-      ) : (
-        guideRows(ageActivities, [], "Nothing for your child's age yet.", "age")
-      )}
-      <h2>This weekend</h2>
-      {guideRows([], weekendEvents, "Nothing this weekend yet.", "weekend")}
-      <h2>Sports and recreation</h2>
-      {guideRows(
-        sports.activities,
-        sports.events,
-        "Nothing in sports and recreation yet.",
-        "sports",
-      )}
-      <h2>Arts and learning</h2>
-      {guideRows(
-        arts.activities,
-        arts.events,
-        "Nothing in arts and learning yet.",
-        "arts",
-      )}
-      {signedInParent ? (
-        <>
-          <h2>Your children</h2>
-          <ul className="plain-list">
-            {children.map((child) => (
-              <li key={`header-${child.id}`}>{formatChild(child)}</li>
-            ))}
-          </ul>
-          <h2>Saved favorites</h2>
-          <ul className="plain-list">
-            {favorites.map((activity) => (
-              <li key={`saved-${activity.id}`}>
-                {String(activity.title || "").toUpperCase()}
-              </li>
-            ))}
-            {eventFavorites.map((eventItem) => (
-              <li key={`saved-event-${eventItem.id}`}>
-                {String(eventItem.title || "").toUpperCase()}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      <nav className="view-tabs">
-        <button
-          type="button"
-          aria-pressed={section === "all"}
-          onClick={() => {
-            setUnmatchedCategory(false);
-            setSection("all");
-            setCategoryId("");
-          }}
-        >
-          All
-        </button>
-        <button
-          type="button"
-          aria-pressed={section === "activities"}
-          onClick={() => {
-            setUnmatchedCategory(false);
-            setSection("activities");
-            setCategoryId("");
-          }}
-        >
-          Activities
-        </button>
-        <button
-          type="button"
-          aria-pressed={section === "events"}
-          onClick={() => {
-            setUnmatchedCategory(false);
-            setSection("events");
-            setCategoryId("");
-          }}
-        >
-          Events
-        </button>
-      </nav>
-      {section ? (
-        <label className="category-choice">
-          Category
-          <select
-            value={categoryId}
-            onChange={(event) => {
-              setUnmatchedCategory(false);
-              setCategoryId(event.target.value);
-            }}
-          >
-            <option value="">Choose a category</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.category_name}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      {section && section !== "all" && !categoryId && !unmatchedCategory ? (
-        <p>Choose a category.</p>
-      ) : null}
-      {unmatchedCategory ? <p>Nothing in this category yet.</p> : null}
-      {section === "events" && categoryId ? (
-        <>
-          <h2>Events</h2>
-          <form onSubmit={(event) => event.preventDefault()}>
-            <label>
-              Age
-              <input
-                value={ageValue}
-                onChange={(event) => setAgeValue(event.target.value)}
-              />
-              <select
-                value={ageUnit}
-                onChange={(event) => setAgeUnit(event.target.value)}
-              >
-                <option value="months">months</option>
-                <option value="years">years</option>
-              </select>
-            </label>
-            <label>
-              City, ZIP, or address
-              <input
-                value={location}
-                placeholder="Start typing a city, ZIP, or street"
-                onChange={(event) => setLocation(event.target.value)}
-              />
-            </label>
-            {places.length > 0 ? (
-              <ul className="place-list">
-                {places.map((place) => (
-                  <li key={place}>
-                    <button type="button" onClick={() => setLocation(place)}>
-                      {place}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </form>
-          {events.length === 0 ? <p>{eventEmpty}</p> : null}
-          <ul className="listings">
-            {events.map((eventItem) => {
-              const mine = reviewsOf(eventItem).find((review) => review.mine);
-              const showReport =
-                reportTarget &&
-                reportTarget.type === "review" &&
-                reviewsOf(eventItem).some(
-                  (review) => review.id === reportTarget.id,
-                );
-              return (
-                <ListingCard
-                  key={eventItem.id}
-                  item={eventItem}
-                  actions={
-                    signedInParent ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            apiRequest(`/api/events/${eventItem.id}/favorite`, {
-                              method: "POST",
-                            })
-                              .then(() => apiRequest("/api/events/favorites"))
-                              .then((data) =>
-                                setEventFavorites(data.favorites || []),
-                              )
-                              .catch((requestError) =>
-                                setError(requestError.message),
-                              );
-                          }}
-                        >
-                          Save
-                        </button>
-                        <ul>
-                          {reviewsOf(eventItem).map((review) => (
-                            <li key={review.id}>
-                              {review.rating} out of 5. {review.review_text}
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  openReport({ type: "review", id: review.id })
-                                }
-                              >
-                                Report
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                        {showReport ? reportForm : null}
-                        <form
-                          onSubmit={(event) =>
-                            saveReview(
-                              event,
-                              `/api/events/${eventItem.id}/parent-reviews`,
-                              mine,
-                              eventRatings[eventItem.id],
-                              eventComments[eventItem.id],
-                              eventAttested[eventItem.id],
-                            )
-                          }
-                        >
-                          <label>
-                            Rating
-                            <select
-                              value={eventRatings[eventItem.id] || ""}
-                              onChange={(event) =>
-                                setEventRatings((current) => ({
-                                  ...current,
-                                  [eventItem.id]: event.target.value,
-                                }))
-                              }
-                              required
-                            >
-                              <option value="">Choose a rating</option>
-                              <option value="1">1</option>
-                              <option value="2">2</option>
-                              <option value="3">3</option>
-                              <option value="4">4</option>
-                              <option value="5">5</option>
-                            </select>
-                          </label>
-                          <label>
-                            Comment
-                            <input
-                              value={eventComments[eventItem.id] || ""}
-                              onChange={(event) =>
-                                setEventComments((current) => ({
-                                  ...current,
-                                  [eventItem.id]: event.target.value,
-                                }))
-                              }
-                              required
-                            />
-                          </label>
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={Boolean(eventAttested[eventItem.id])}
-                              onChange={(event) =>
-                                setEventAttested((current) => ({
-                                  ...current,
-                                  [eventItem.id]: event.target.checked,
-                                }))
-                              }
-                              required
-                            />
-                            I am reviewing my own experience.
-                          </label>
-                          <button type="submit">
-                            {mine ? "Update review" : "Save review"}
-                          </button>
-                        </form>
-                      </>
-                    ) : null
-                  }
-                />
-              );
-            })}
-          </ul>
-        </>
-      ) : null}
-      {!section ||
-      section === "events" ||
-      (section === "activities" && !categoryId) ? null : (
-        <>
-          <form onSubmit={(event) => event.preventDefault()}>
-            <label>
-              Age
-              <input
-                value={ageValue}
-                onChange={(event) => setAgeValue(event.target.value)}
-              />
-              <select
-                value={ageUnit}
-                onChange={(event) => setAgeUnit(event.target.value)}
-              >
-                <option value="months">months</option>
-                <option value="years">years</option>
-              </select>
-            </label>
-            <label>
-              City, ZIP, or address
-              <input
-                value={location}
-                placeholder="Start typing a city, ZIP, or street"
-                onChange={(event) => setLocation(event.target.value)}
-              />
-            </label>
-            {places.length > 0 ? (
-              <ul className="place-list">
-                {places.map((place) => (
-                  <li key={place}>
-                    <button type="button" onClick={() => setLocation(place)}>
-                      {place}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </form>
-          {listedActivities.length === 0 ? <p>{activityEmpty}</p> : null}
-          <ul className="listings">
-            {listedActivities.map((activity) => {
-              const mine = reviewsOf(activity).find((review) => review.mine);
-              const showReport =
-                reportTarget &&
-                ((reportTarget.type === "activity" &&
-                  reportTarget.id === activity.id) ||
-                  (reportTarget.type === "review" &&
-                    reviewsOf(activity).some(
-                      (review) => review.id === reportTarget.id,
-                    )));
-              return (
-                <ListingCard
-                  key={activity.id}
-                  item={activity}
-                  actions={
-                    signedInParent ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            apiRequest(
-                              `/api/activities/${activity.id}/favorite`,
-                              { method: "POST" },
-                            )
-                              .then(() =>
-                                apiRequest("/api/activities/favorites"),
-                              )
-                              .then((data) =>
-                                setFavorites(data.favorites || []),
-                              )
-                              .catch((requestError) =>
-                                setError(requestError.message),
-                              );
-                          }}
-                        >
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openReport({ type: "activity", id: activity.id })
-                          }
-                        >
-                          Report
-                        </button>
-                        <ul>
-                          {reviewsOf(activity).map((review) => (
-                            <li key={review.id}>
-                              {review.rating} out of 5. {review.review_text}
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  openReport({ type: "review", id: review.id })
-                                }
-                              >
-                                Report
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                        {showReport ? reportForm : null}
-                        <form
-                          onSubmit={(event) =>
-                            saveReview(
-                              event,
-                              `/api/activities/${activity.id}/parent-reviews`,
-                              mine,
-                              ratings[activity.id],
-                              comments[activity.id],
-                              attested[activity.id],
-                            )
-                          }
-                        >
-                          <label>
-                            Rating
-                            <select
-                              value={ratings[activity.id] || ""}
-                              onChange={(event) =>
-                                setRatings((current) => ({
-                                  ...current,
-                                  [activity.id]: event.target.value,
-                                }))
-                              }
-                              required
-                            >
-                              <option value="">Choose a rating</option>
-                              <option value="1">1</option>
-                              <option value="2">2</option>
-                              <option value="3">3</option>
-                              <option value="4">4</option>
-                              <option value="5">5</option>
-                            </select>
-                          </label>
-                          <label>
-                            Comment
-                            <input
-                              value={comments[activity.id] || ""}
-                              onChange={(event) =>
-                                setComments((current) => ({
-                                  ...current,
-                                  [activity.id]: event.target.value,
-                                }))
-                              }
-                              required
-                            />
-                          </label>
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={Boolean(attested[activity.id])}
-                              onChange={(event) =>
-                                setAttested((current) => ({
-                                  ...current,
-                                  [activity.id]: event.target.checked,
-                                }))
-                              }
-                              required
-                            />
-                            I am reviewing my own experience.
-                          </label>
-                          <button type="submit">
-                            {mine ? "Update review" : "Save review"}
-                          </button>
-                        </form>
-                      </>
-                    ) : null
-                  }
-                />
-              );
-            })}
-          </ul>
-        </>
-      )}
-      {signedInParent ? (
-        <>
+
+      {view === "profile" ? (
+        <section aria-label="Profile">
+          <h1>Profile</h1>
           <form onSubmit={addChild}>
             <label>
               First name
@@ -1328,15 +1870,6 @@ export default function HouseholdPage({
             </label>
             <button type="submit">Add child</button>
           </form>
-          {message ? <p>{message}</p> : null}
-          {authRequired ? (
-            <AccountPrompt
-              onSignIn={onSignIn}
-              onCreateAccount={onCreateAccount}
-            />
-          ) : error ? (
-            <p>{error}</p>
-          ) : null}
           <ul className="plain-list">
             {children.map((child) => (
               <li key={child.id}>
@@ -1369,7 +1902,7 @@ export default function HouseholdPage({
                   </form>
                 ) : (
                   <>
-                    {formatChild(child)}
+                    {childLine(child)}
                     <button type="button" onClick={() => startEdit(child)}>
                       Edit
                     </button>
@@ -1381,16 +1914,11 @@ export default function HouseholdPage({
               </li>
             ))}
           </ul>
-        </>
-      ) : (
-        <>
-          {error && !authRequired ? <p>{error}</p> : null}
-          <AccountPrompt
-            onSignIn={onSignIn}
-            onCreateAccount={onCreateAccount}
-          />
-        </>
-      )}
+          <button type="button" onClick={onLogOut}>
+            Log out
+          </button>
+        </section>
+      ) : null}
     </main>
   );
 }

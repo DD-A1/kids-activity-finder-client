@@ -28,62 +28,27 @@ function Glyph({ children }) {
   );
 }
 
+const categoryIcon = {
+  sports:
+    "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 0v16M4.6 9.2h14.8M4.6 14.8h14.8",
+  education: "M9 4h6v6l-3 2-3-2V4ZM8 18h8M10 18v-3M14 18v-3",
+  arts: "M12 4.5a7.5 7.5 0 1 0 0 15h1.5a1.7 1.7 0 0 0 0-3.4H12a2 2 0 0 1-1.8-2.6A6.2 6.2 0 0 1 12 4.5Z",
+  music:
+    "M9 17.5V7l10-2v10.2M6.8 17.5a2.2 2.2 0 1 0 .1 0M16.8 15.2a2.2 2.2 0 1 0 .1 0",
+  recreation:
+    "M12 8.5a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4ZM8.2 8.2 6.2 6.6M15.8 8.2 17.8 6.6M8.2 15.8 6.2 17.4M15.8 15.8 17.8 17.4M12 5.2V3.5M12 18.8V20.5",
+  reading:
+    "M12 6.2C10.6 5 8.8 4.4 5 4.4v13.2c3.8 0 5.6.6 7 1.8 1.4-1.2 3.2-1.8 7-1.8V4.4c-3.8 0-5.6.6-7 1.8ZM12 6.2v13.2",
+  stem: "M10 3.5h4M12 3.5v3.2M9.2 8.2h5.6l1.2 11.2a2 2 0 0 1-2 2.1h-4a2 2 0 0 1-2-2.1l1.2-11.2Z",
+  search: "M11 6.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM15 15l4 4",
+  person:
+    "M12 12a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 12 12ZM6.5 19.2a5.5 5.5 0 0 1 11 0",
+};
+
 function CategoryGlyph({ tone }) {
-  if (tone === "sports") {
-    return (
-      <Glyph>
-        <circle cx="12" cy="12" r="8" />
-        <path d="M12 4c1.8 2.2 1.8 4.6 0 8s-1.8 5.8 0 8M4.8 9.2h14.4M4.8 14.8h14.4" />
-      </Glyph>
-    );
-  }
-  if (tone === "education") {
-    return (
-      <Glyph>
-        <path d="M3 10 12 5l9 5-9 5-9-5z" />
-        <path d="M7 12.2V16c1.6 1.2 3.3 1.8 5 1.8s3.4-.6 5-1.8v-3.8" />
-      </Glyph>
-    );
-  }
-  if (tone === "arts") {
-    return (
-      <Glyph>
-        <path d="M12 4.5a7.5 7.5 0 1 0 0 15h1.4a1.8 1.8 0 0 0 0-3.6H12a2 2 0 0 1-2-2 6.2 6.2 0 0 1 .8-9.4z" />
-        <circle cx="8.2" cy="10" r="0.8" fill="currentColor" stroke="none" />
-        <circle cx="10.6" cy="7.6" r="0.8" fill="currentColor" stroke="none" />
-        <circle cx="14" cy="8.4" r="0.8" fill="currentColor" stroke="none" />
-      </Glyph>
-    );
-  }
-  if (tone === "music") {
-    return (
-      <Glyph>
-        <path d="M9 17.5V6.2L19 4v11.2" />
-        <circle cx="6.8" cy="17.5" r="2.3" />
-        <circle cx="16.8" cy="15.2" r="2.3" />
-      </Glyph>
-    );
-  }
-  if (tone === "recreation") {
-    return (
-      <Glyph>
-        <path d="M4 18.5 9.2 10l3 4 3.2-5.5 4.6 10H4z" />
-        <path d="M16.5 6.2 17.6 4l1.1 2.2 2.2 1.1-2.2 1.1-1.1 2.2-1.1-2.2-2.2-1.1z" />
-      </Glyph>
-    );
-  }
-  if (tone === "reading") {
-    return (
-      <Glyph>
-        <path d="M12 6.2C10.6 5 8.8 4.4 5 4.4v13.2c3.8 0 5.6.6 7 1.8 1.4-1.2 3.2-1.8 7-1.8V4.4c-3.8 0-5.6.6-7 1.8z" />
-        <path d="M12 6.2v13.2" />
-      </Glyph>
-    );
-  }
   return (
     <Glyph>
-      <rect x="7" y="7" width="10" height="10" rx="2" />
-      <path d="M10 7V4h4v3M10 17v3h4v-3M4 10h3M4 14h3M17 10h3M17 14h3" />
+      <path d={categoryIcon[tone] || categoryIcon.stem} />
     </Glyph>
   );
 }
@@ -96,9 +61,15 @@ export function SiteHeader({ onHome, onExplore, onSignIn }) {
       </button>
       <nav className="site-nav" aria-label="Primary">
         <button type="button" onClick={onExplore}>
+          <Glyph>
+            <path d={categoryIcon.search} />
+          </Glyph>
           Explore
         </button>
         <button type="button" onClick={onSignIn}>
+          <Glyph>
+            <path d={categoryIcon.person} />
+          </Glyph>
           Sign In
         </button>
       </nav>
