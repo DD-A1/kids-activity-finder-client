@@ -299,6 +299,9 @@ export default function HouseholdPage({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [unmatchedCategory, setUnmatchedCategory] = useState(false);
+  const [calendarDate, setCalendarDate] = useState("");
+  const [calendarQuery, setCalendarQuery] = useState("");
+  const [calendarRequest, setCalendarRequest] = useState(null);
 
   useEffect(() => {
     apiRequest("/api/activities/categories")
@@ -662,6 +665,21 @@ export default function HouseholdPage({
   );
   const sports = rowsFor(sportsCodes);
   const arts = rowsFor(artsCodes);
+  const calendarNeedle = String(calendarRequest?.query || "")
+    .trim()
+    .toLowerCase();
+  const calendarEvents = calendarRequest?.date
+    ? uniqueById(
+        Object.values(byCategory).flatMap((bucket) => bucket.events || []),
+      ).filter((eventItem) => {
+        const date = String(eventItem.event_date || "").slice(0, 10);
+        if (date !== calendarRequest.date) return false;
+        if (!calendarNeedle) return true;
+        const haystack =
+          `${eventItem.title || ""} ${eventItem.description || ""} ${listingPlace(eventItem)}`.toLowerCase();
+        return haystack.includes(calendarNeedle);
+      })
+    : [];
 
   const guideRows = (
     activitiesInSection,
@@ -751,6 +769,51 @@ export default function HouseholdPage({
           </button>
         ) : null}
       </div>
+      {signedInParent ? (
+        <section className="calendar-search" aria-labelledby="calendar-heading">
+          <h2 id="calendar-heading">Calendar</h2>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              setCalendarRequest({
+                date: calendarDate,
+                query: calendarQuery.trim(),
+              });
+            }}
+          >
+            <label>
+              Date
+              <input
+                type="date"
+                value={calendarDate}
+                onChange={(event) => setCalendarDate(event.target.value)}
+                required
+              />
+            </label>
+            <label>
+              Search
+              <input
+                value={calendarQuery}
+                onChange={(event) => setCalendarQuery(event.target.value)}
+                placeholder="Sports, park, or event"
+              />
+            </label>
+            <button type="submit">Search</button>
+          </form>
+          {calendarRequest?.date ? (
+            guideRows(
+              [],
+              calendarEvents,
+              calendarNeedle
+                ? "Nothing matches that search on this date."
+                : "Nothing on that date yet.",
+              "calendar",
+            )
+          ) : (
+            <p>Choose a date to see events.</p>
+          )}
+        </section>
+      ) : null}
       <h2>What&apos;s happening near me</h2>
       <form onSubmit={(event) => event.preventDefault()}>
         <label>

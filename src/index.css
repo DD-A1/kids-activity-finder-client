@@ -194,6 +194,15 @@ main.parent-home {
   box-shadow: 0 8px 22px rgba(60, 40, 120, 0.06);
 }
 
+.parent-home .calendar-search form {
+  display: grid;
+  gap: 10px;
+}
+
+.parent-home .calendar-search form button {
+  justify-self: start;
+}
+
 .parent-home form,
 .parent-home ul.plain-list {
   margin-top: 12px;
@@ -876,6 +885,31 @@ main.staff-home {
   padding: 16px;
   background: #fff;
   border-radius: 22px;
+}
+
+.staff-home .staff-block {
+  margin-top: 20px;
+}
+
+.staff-home .staff-block h2 {
+  margin-bottom: 4px;
+}
+
+.staff-home .staff-more {
+  margin-top: 28px;
+}
+
+.staff-home .staff-more summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #241b4a;
+}
+
+.staff-home .staff-compact {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: #6d6790;
+  font-size: 0.85rem;
 }
 
 .staff-home .staff-queues {
