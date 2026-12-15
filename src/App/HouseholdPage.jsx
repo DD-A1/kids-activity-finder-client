@@ -589,6 +589,7 @@ export default function HouseholdPage({
       ? "explore"
       : "home",
   );
+  const [homeChosen, setHomeChosen] = useState(false);
   const [exploreQuery, setExploreQuery] = useState(initialQuery);
   const [dashQuery, setDashQuery] = useState("");
   const [exploreTile, setExploreTile] = useState(
@@ -617,6 +618,7 @@ export default function HouseholdPage({
   });
 
   if (
+    !homeChosen &&
     initialCategoryCode &&
     initialCategoryCode !== "CAMPS" &&
     appliedCategoryCode !== initialCategoryCode &&
@@ -1079,6 +1081,13 @@ export default function HouseholdPage({
     setOpenDetail(detailKey(item));
   };
 
+  const goDashboard = () => {
+    setHomeChosen(true);
+    setParentView("home");
+    setOpenDetail("");
+    window.scrollTo(0, 0);
+  };
+
   const chooseTile = (tile) => {
     setExploreTile(tile);
     setFilters((current) => ({ ...current, categories: tile ? [tile] : [] }));
@@ -1396,10 +1405,18 @@ export default function HouseholdPage({
     ) || null;
 
   return (
-    <main className="parent-home">
-      <div className="parent-top">
-        <p className="parent-brand">ZenGoPlay</p>
-        {signedInParent ? (
+    <>
+      {signedInParent ? (
+        <header className="site-header">
+          <button
+            type="button"
+            className="site-brand"
+            onClick={() => {
+              if (typeof onHome === "function") onHome();
+            }}
+          >
+            ZenGoPlay
+          </button>
           <div className="parent-marks">
             <button
               type="button"
@@ -1418,554 +1435,578 @@ export default function HouseholdPage({
               {profileMark}
             </button>
           </div>
-        ) : null}
-      </div>
-      {message ? <p className="status-line">{message}</p> : null}
-      {authRequired ? (
-        <AccountPrompt onSignIn={onSignIn} onCreateAccount={onCreateAccount} />
-      ) : error ? (
-        <p className="status-line">{error}</p>
+        </header>
       ) : null}
+      <main className="parent-home">
+        {signedInParent ? null : (
+          <div className="parent-top">
+            <p className="parent-brand">ZenGoPlay</p>
+          </div>
+        )}
+        {message ? <p className="status-line">{message}</p> : null}
+        {authRequired ? (
+          <AccountPrompt
+            onSignIn={onSignIn}
+            onCreateAccount={onCreateAccount}
+          />
+        ) : error ? (
+          <p className="status-line">{error}</p>
+        ) : null}
 
-      {openedItem ? renderDetails(openedItem) : null}
+        {openedItem ? renderDetails(openedItem) : null}
 
-      {!openedItem && view === "home" ? (
-        <section className="dashboard" aria-label="Dashboard">
-          <h1>Welcome back!</h1>
-          {children.length === 0 ? (
-            <p>Add a child on Profile to see their name and age here.</p>
-          ) : (
-            <ul className="welcome-children">
-              {children.map((child) => (
-                <li key={child.id}>{childLine(child)}</li>
-              ))}
-            </ul>
-          )}
-          <p className="welcome-line">
-            Ready to find your family&apos;s next adventure?
-          </p>
-          <form
-            className="dash-search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setExploreQuery(dashQuery.trim());
-              setOpenDetail("");
-              setParentView("explore");
-            }}
-          >
-            <h2>Find something fun to do!</h2>
-            <label>
-              <span className="visually-hidden">Search</span>
-              <input
-                value={dashQuery}
-                onChange={(event) => setDashQuery(event.target.value)}
-                placeholder="Search activities, events, places..."
-              />
-            </label>
-            <div className="dash-search-row">
+        {!openedItem && view === "home" ? (
+          <section className="dashboard" aria-label="Dashboard">
+            <h1>Welcome back!</h1>
+            {children.length === 0 ? (
+              <p>Add a child on Profile to see their name and age here.</p>
+            ) : (
+              <ul className="welcome-children">
+                {children.map((child) => (
+                  <li key={child.id}>{childLine(child)}</li>
+                ))}
+              </ul>
+            )}
+            <p className="welcome-line">
+              Ready to find your family&apos;s next adventure?
+            </p>
+            <form
+              className="dash-search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setExploreQuery(dashQuery.trim());
+                setOpenDetail("");
+                setParentView("explore");
+              }}
+            >
+              <h2>Find something fun to do!</h2>
               <label>
-                Place
+                <span className="visually-hidden">Search</span>
                 <input
-                  value={location}
-                  onChange={(event) => setLocation(event.target.value)}
-                  placeholder="Near me"
+                  value={dashQuery}
+                  onChange={(event) => setDashQuery(event.target.value)}
+                  placeholder="Search activities, events, places..."
                 />
               </label>
-              <label>
-                Date
-                <select
-                  value={filters.date}
-                  onChange={(event) => setFilter("date", event.target.value)}
-                >
-                  <option value="">Any date</option>
-                  <option value="today">Today</option>
-                  <option value="tomorrow">Tomorrow</option>
-                  <option value="weekend">This weekend</option>
-                  <option value="custom">Custom</option>
-                </select>
-              </label>
-            </div>
-            <button type="submit">Search</button>
-          </form>
-          <div className="section-head">
-            <h2>Explore categories</h2>
-            <button
-              type="button"
-              className="text-link"
-              onClick={() => chooseTile("")}
-            >
-              See all →
-            </button>
-          </div>
-          <div className="parent-tiles">
-            {categoryTiles.map((tile) => (
-              <button
-                key={tile.id}
-                type="button"
-                className={`category-tile tone-${tile.tone}`}
-                onClick={() => chooseTile(tile.id)}
-              >
-                <PictureIcon name={tile.icon} />
-                {tile.label}
-              </button>
-            ))}
-          </div>
-          {highlights.length === 0 ? (
-            <p>Nothing published yet.</p>
-          ) : (
-            <ul className="dash-list">{highlights.map(dashCard)}</ul>
-          )}
-        </section>
-      ) : null}
-
-      {!openedItem && view === "explore" ? (
-        <section className="explore-page" aria-label="Explore activities">
-          <button
-            type="button"
-            className="back-link"
-            onClick={() => (signedInParent ? setParentView("home") : onHome())}
-          >
-            <ParentIcon name="back" />
-            {signedInParent ? "Back to dashboard" : "Home"}
-          </button>
-          <h1>Explore activities</h1>
-          <p className="welcome-line">Find something fun for your family.</p>
-          <form
-            className="explore-search"
-            onSubmit={(event) => event.preventDefault()}
-          >
-            <label>
-              <span className="visually-hidden">Search</span>
-              <input
-                value={exploreQuery}
-                onChange={(event) => setExploreQuery(event.target.value)}
-                placeholder="Search activities, classes, places..."
-              />
-            </label>
-          </form>
-          <div className="section-head">
-            <span />
-            <button
-              type="button"
-              className="text-link"
-              onClick={() => chooseTile("")}
-            >
-              All categories
-            </button>
-          </div>
-          <div className="parent-tiles explore-tiles">
-            {categoryTiles.map((tile) => (
-              <button
-                key={tile.id}
-                type="button"
-                className={`category-tile tone-${tile.tone}`}
-                aria-pressed={tileOn(tile.id)}
-                onClick={() =>
-                  chooseTile(
-                    tileOn(tile.id) && activeCategories.length <= 1
-                      ? ""
-                      : tile.id,
-                  )
-                }
-              >
-                <PictureIcon name={tile.icon} />
-                {tile.label}
-              </button>
-            ))}
-          </div>
-          <div className="filter-bar">
-            <button
-              type="button"
-              className="text-link"
-              aria-expanded={filtersOpen}
-              onClick={() => setFiltersOpen((open) => !open)}
-            >
-              <ParentIcon name="sliders" />
-              Filters
-            </button>
-          </div>
-          {filtersOpen ? (
-            <div
-              className="filter-sheet-backdrop"
-              onClick={() => setFiltersOpen(false)}
-            >
-              <form
-                className="filter-sheet"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="filter-sheet-title"
-                tabIndex={-1}
-                autoFocus
-                onClick={(event) => event.stopPropagation()}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") setFiltersOpen(false);
-                }}
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  setFiltersOpen(false);
-                }}
-              >
-                <header className="filter-sheet-head">
-                  <h2 id="filter-sheet-title">Filters</h2>
-                  <button
-                    type="button"
-                    className="text-link"
-                    onClick={resetFilters}
-                  >
-                    Reset all
-                  </button>
-                </header>
-                <label className="sheet-select">
-                  <span className="visually-hidden">Child</span>
+              <div className="dash-search-row">
+                <label>
+                  Place
+                  <input
+                    value={location}
+                    onChange={(event) => setLocation(event.target.value)}
+                    placeholder="Near me"
+                  />
+                </label>
+                <label>
+                  Date
                   <select
-                    value={filters.childId}
-                    onChange={(event) =>
-                      setFilter("childId", event.target.value)
-                    }
+                    value={filters.date}
+                    onChange={(event) => setFilter("date", event.target.value)}
                   >
-                    <option value="">All children</option>
-                    {children.map((child) => (
-                      <option key={child.id} value={String(child.id)}>
-                        {childLine(child)}
-                      </option>
-                    ))}
+                    <option value="">Any date</option>
+                    <option value="today">Today</option>
+                    <option value="tomorrow">Tomorrow</option>
+                    <option value="weekend">This weekend</option>
+                    <option value="custom">Custom</option>
                   </select>
                 </label>
-                <div className="age-pills" role="group" aria-label="Age">
-                  {ageBands.map((band) => (
+              </div>
+              <button type="submit">Search</button>
+            </form>
+            <div className="section-head">
+              <h2>Explore categories</h2>
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => chooseTile("")}
+              >
+                See all →
+              </button>
+            </div>
+            <div className="parent-tiles">
+              {categoryTiles.map((tile) => (
+                <button
+                  key={tile.id}
+                  type="button"
+                  className={`category-tile tone-${tile.tone}`}
+                  onClick={() => chooseTile(tile.id)}
+                >
+                  <PictureIcon name={tile.icon} />
+                  {tile.label}
+                </button>
+              ))}
+            </div>
+            {highlights.length === 0 ? (
+              <p>Nothing published yet.</p>
+            ) : (
+              <ul className="dash-list">{highlights.map(dashCard)}</ul>
+            )}
+          </section>
+        ) : null}
+
+        {!openedItem && view === "explore" ? (
+          <section className="explore-page" aria-label="Explore activities">
+            <button
+              type="button"
+              className="back-link"
+              onClick={() => (signedInParent ? goDashboard() : onHome())}
+            >
+              <ParentIcon name="back" />
+              {signedInParent ? "Back to dashboard" : "Home"}
+            </button>
+            <h1>Explore activities</h1>
+            <p className="welcome-line">Find something fun for your family.</p>
+            <form
+              className="explore-search"
+              onSubmit={(event) => event.preventDefault()}
+            >
+              <label>
+                <span className="visually-hidden">Search</span>
+                <input
+                  value={exploreQuery}
+                  onChange={(event) => setExploreQuery(event.target.value)}
+                  placeholder="Search activities, classes, places..."
+                />
+              </label>
+            </form>
+            <div className="section-head">
+              <span />
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => chooseTile("")}
+              >
+                All categories
+              </button>
+            </div>
+            <div className="parent-tiles explore-tiles">
+              {categoryTiles.map((tile) => (
+                <button
+                  key={tile.id}
+                  type="button"
+                  className={`category-tile tone-${tile.tone}`}
+                  aria-pressed={tileOn(tile.id)}
+                  onClick={() =>
+                    chooseTile(
+                      tileOn(tile.id) && activeCategories.length <= 1
+                        ? ""
+                        : tile.id,
+                    )
+                  }
+                >
+                  <PictureIcon name={tile.icon} />
+                  {tile.label}
+                </button>
+              ))}
+            </div>
+            <div className="filter-bar">
+              <button
+                type="button"
+                className="text-link"
+                aria-expanded={filtersOpen}
+                onClick={() => setFiltersOpen((open) => !open)}
+              >
+                <ParentIcon name="sliders" />
+                Filters
+              </button>
+            </div>
+            {filtersOpen ? (
+              <div
+                className="filter-sheet-backdrop"
+                onClick={() => setFiltersOpen(false)}
+              >
+                <form
+                  className="filter-sheet"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="filter-sheet-title"
+                  tabIndex={-1}
+                  autoFocus
+                  onClick={(event) => event.stopPropagation()}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") setFiltersOpen(false);
+                  }}
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    setFiltersOpen(false);
+                  }}
+                >
+                  <header className="filter-sheet-head">
+                    <h2 id="filter-sheet-title">Filters</h2>
                     <button
-                      key={band.id}
                       type="button"
-                      className="age-pill"
-                      aria-pressed={filters.ageBand === band.id}
+                      className="text-link"
+                      onClick={resetFilters}
+                    >
+                      Reset all
+                    </button>
+                  </header>
+                  <label className="sheet-select">
+                    <span className="visually-hidden">Child</span>
+                    <select
+                      value={filters.childId}
+                      onChange={(event) =>
+                        setFilter("childId", event.target.value)
+                      }
+                    >
+                      <option value="">All children</option>
+                      {children.map((child) => (
+                        <option key={child.id} value={String(child.id)}>
+                          {childLine(child)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="age-pills" role="group" aria-label="Age">
+                    {ageBands.map((band) => (
+                      <button
+                        key={band.id}
+                        type="button"
+                        className="age-pill"
+                        aria-pressed={filters.ageBand === band.id}
+                        onClick={() =>
+                          setFilter(
+                            "ageBand",
+                            filters.ageBand === band.id ? "" : band.id,
+                          )
+                        }
+                      >
+                        {band.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div
+                    className="sheet-checks"
+                    role="group"
+                    aria-label="Categories"
+                  >
+                    {categoryTiles.map((tile) => (
+                      <label key={tile.id} className="sheet-check">
+                        <input
+                          type="checkbox"
+                          checked={checkedCategories().includes(tile.id)}
+                          onChange={() => toggleSheetCategory(tile.id)}
+                        />
+                        <ParentIcon name={tile.line} />
+                        <span>{tile.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div className="sheet-texts" role="group" aria-label="Date">
+                    {[
+                      ["today", "Today"],
+                      ["tomorrow", "Tomorrow"],
+                      ["weekend", "This weekend"],
+                    ].map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={filters.date === value}
+                        onClick={() =>
+                          setFilter("date", filters.date === value ? "" : value)
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="sheet-dates"
+                      aria-pressed={filters.date === "custom"}
                       onClick={() =>
                         setFilter(
-                          "ageBand",
-                          filters.ageBand === band.id ? "" : band.id,
+                          "date",
+                          filters.date === "custom" ? "" : "custom",
                         )
                       }
                     >
-                      {band.label}
+                      Choose dates
                     </button>
-                  ))}
-                </div>
-                <div
-                  className="sheet-checks"
-                  role="group"
-                  aria-label="Categories"
-                >
-                  {categoryTiles.map((tile) => (
-                    <label key={tile.id} className="sheet-check">
+                  </div>
+                  {filters.date === "custom" ? (
+                    <label className="sheet-date-field">
+                      <span className="visually-hidden">Choose dates</span>
                       <input
-                        type="checkbox"
-                        checked={checkedCategories().includes(tile.id)}
-                        onChange={() => toggleSheetCategory(tile.id)}
-                      />
-                      <ParentIcon name={tile.line} />
-                      <span>{tile.label}</span>
-                    </label>
-                  ))}
-                </div>
-                <div className="sheet-texts" role="group" aria-label="Date">
-                  {[
-                    ["today", "Today"],
-                    ["tomorrow", "Tomorrow"],
-                    ["weekend", "This weekend"],
-                  ].map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={filters.date === value}
-                      onClick={() =>
-                        setFilter("date", filters.date === value ? "" : value)
-                      }
-                    >
-                      {label}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="sheet-dates"
-                    aria-pressed={filters.date === "custom"}
-                    onClick={() =>
-                      setFilter(
-                        "date",
-                        filters.date === "custom" ? "" : "custom",
-                      )
-                    }
-                  >
-                    Choose dates
-                  </button>
-                </div>
-                {filters.date === "custom" ? (
-                  <label className="sheet-date-field">
-                    <span className="visually-hidden">Choose dates</span>
-                    <input
-                      type="date"
-                      value={filters.customDate}
-                      onChange={(event) =>
-                        setFilter("customDate", event.target.value)
-                      }
-                    />
-                  </label>
-                ) : null}
-                <label className="sheet-select">
-                  <span className="visually-hidden">Distance</span>
-                  <select
-                    value={filters.distance}
-                    onChange={(event) =>
-                      setFilter("distance", event.target.value)
-                    }
-                  >
-                    <option value="">Any distance</option>
-                    <option value="5">Within 5 miles</option>
-                    <option value="10">Within 10 miles</option>
-                    <option value="25">Within 25 miles</option>
-                    <option value="50">Within 50 miles</option>
-                  </select>
-                </label>
-                <div className="sheet-texts" role="group" aria-label="Price">
-                  {[
-                    ["free", "Free"],
-                    ["under-25", "Under $25"],
-                    ["25-50", "$25–$50"],
-                    ["50-plus", "$50+"],
-                  ].map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={filters.price === value}
-                      onClick={() =>
-                        setFilter("price", filters.price === value ? "" : value)
-                      }
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div className="sheet-toggles">
-                  {[
-                    ["indoor", "Indoor activities"],
-                    ["outdoor", "Outdoor activities"],
-                    ["oneTime", "One-time events"],
-                    ["recurring", "Recurring classes"],
-                  ].map(([name, label]) => (
-                    <label key={name} className="sheet-toggle">
-                      <span>{label}</span>
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        checked={filters[name]}
+                        type="date"
+                        value={filters.customDate}
                         onChange={(event) =>
-                          setFilter(name, event.target.checked)
+                          setFilter("customDate", event.target.value)
                         }
                       />
                     </label>
-                  ))}
-                </div>
-                <button type="submit" className="sheet-show">
-                  Show {exploreRows.length}{" "}
-                  {exploreRows.length === 1 ? "activity" : "activities"}
-                </button>
-                <button
-                  type="button"
-                  className="text-link sheet-clear"
-                  onClick={resetFilters}
+                  ) : null}
+                  <label className="sheet-select">
+                    <span className="visually-hidden">Distance</span>
+                    <select
+                      value={filters.distance}
+                      onChange={(event) =>
+                        setFilter("distance", event.target.value)
+                      }
+                    >
+                      <option value="">Any distance</option>
+                      <option value="5">Within 5 miles</option>
+                      <option value="10">Within 10 miles</option>
+                      <option value="25">Within 25 miles</option>
+                      <option value="50">Within 50 miles</option>
+                    </select>
+                  </label>
+                  <div className="sheet-texts" role="group" aria-label="Price">
+                    {[
+                      ["free", "Free"],
+                      ["under-25", "Under $25"],
+                      ["25-50", "$25–$50"],
+                      ["50-plus", "$50+"],
+                    ].map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={filters.price === value}
+                        onClick={() =>
+                          setFilter(
+                            "price",
+                            filters.price === value ? "" : value,
+                          )
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="sheet-toggles">
+                    {[
+                      ["indoor", "Indoor activities"],
+                      ["outdoor", "Outdoor activities"],
+                      ["oneTime", "One-time events"],
+                      ["recurring", "Recurring classes"],
+                    ].map(([name, label]) => (
+                      <label key={name} className="sheet-toggle">
+                        <span>{label}</span>
+                        <input
+                          type="checkbox"
+                          role="switch"
+                          checked={filters[name]}
+                          onChange={(event) =>
+                            setFilter(name, event.target.checked)
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  <button type="submit" className="sheet-show">
+                    Show {exploreRows.length}{" "}
+                    {exploreRows.length === 1 ? "activity" : "activities"}
+                  </button>
+                  <button
+                    type="button"
+                    className="text-link sheet-clear"
+                    onClick={resetFilters}
+                  >
+                    Clear filters
+                  </button>
+                </form>
+              </div>
+            ) : null}
+            <div className="result-head">
+              <p>{showingLabel}</p>
+              <label>
+                Sort
+                <select
+                  value={filters.sort}
+                  onChange={(event) => setFilter("sort", event.target.value)}
                 >
-                  Clear filters
-                </button>
-              </form>
+                  <option value="recommended">Recommended</option>
+                  <option value="price">Price</option>
+                </select>
+              </label>
             </div>
-          ) : null}
-          <div className="result-head">
-            <p>{showingLabel}</p>
-            <label>
-              Sort
-              <select
-                value={filters.sort}
-                onChange={(event) => setFilter("sort", event.target.value)}
-              >
-                <option value="recommended">Recommended</option>
-                <option value="price">Price</option>
-              </select>
-            </label>
-          </div>
-          {unmatchedCategory ? <p>Nothing in this category yet.</p> : null}
-          {exploreRows.length === 0 ? (
-            <p>Nothing matches these filters.</p>
-          ) : (
-            <ul className="dash-list">{exploreRows.map(dashCard)}</ul>
-          )}
-          {!signedInParent && !authRequired ? (
-            <AccountPrompt
-              onSignIn={onSignIn}
-              onCreateAccount={onCreateAccount}
-            />
-          ) : null}
-        </section>
-      ) : null}
+            {unmatchedCategory ? <p>Nothing in this category yet.</p> : null}
+            {exploreRows.length === 0 ? (
+              <p>Nothing matches these filters.</p>
+            ) : (
+              <ul className="dash-list">{exploreRows.map(dashCard)}</ul>
+            )}
+            {!signedInParent && !authRequired ? (
+              <AccountPrompt
+                onSignIn={onSignIn}
+                onCreateAccount={onCreateAccount}
+              />
+            ) : null}
+          </section>
+        ) : null}
 
-      {!openedItem && view === "saved" ? (
-        <section aria-label="Saved">
-          <h1>Saved</h1>
-          {savedRows.length === 0 ? (
-            <p>Nothing saved yet.</p>
-          ) : (
-            <ul className="dash-list">{savedRows.map(dashCard)}</ul>
-          )}
-        </section>
-      ) : null}
+        {!openedItem && view === "saved" ? (
+          <section aria-label="Saved">
+            <h1>Saved</h1>
+            {savedRows.length === 0 ? (
+              <p>Nothing saved yet.</p>
+            ) : (
+              <ul className="dash-list">{savedRows.map(dashCard)}</ul>
+            )}
+          </section>
+        ) : null}
 
-      {!openedItem && view === "calendar" ? (
-        <section className="calendar-search" aria-labelledby="calendar-heading">
-          <h1 id="calendar-heading">Calendar</h1>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              setCalendarRequest({
-                date: calendarDate,
-                query: calendarQuery.trim(),
-              });
-            }}
+        {!openedItem && view === "calendar" ? (
+          <section
+            className="calendar-search"
+            aria-labelledby="calendar-heading"
           >
-            <label>
-              Date
-              <input
-                type="date"
-                value={calendarDate}
-                onChange={(event) => setCalendarDate(event.target.value)}
-                required
-              />
-            </label>
-            <label>
-              Search
-              <input
-                value={calendarQuery}
-                onChange={(event) => setCalendarQuery(event.target.value)}
-                placeholder="Sports, park, or event"
-              />
-            </label>
-            <button type="submit">Search</button>
-          </form>
-          {calendarRequest?.date ? (
-            guideRows(
-              [],
-              calendarEvents,
-              calendarNeedle
-                ? "Nothing matches that search on this date."
-                : "Nothing on that date yet.",
-              "calendar",
-            )
-          ) : (
-            <p>Choose a date to see events.</p>
-          )}
-        </section>
-      ) : null}
-
-      {!openedItem && view === "profile" ? (
-        <section aria-label="Profile">
-          <h1>Profile</h1>
-          <form onSubmit={addChild}>
-            <label>
-              First name
-              <input
-                value={firstName}
-                onChange={(event) => setFirstName(event.target.value)}
-                required
-              />
-            </label>
-            <label>
-              Display name
-              <input
-                value={displayName}
-                onChange={(event) => setDisplayName(event.target.value)}
-                required
-              />
-            </label>
-            <label>
-              Date of birth
-              <input
-                type="date"
-                value={dateOfBirth}
-                onChange={(event) => setDateOfBirth(event.target.value)}
-                required
-              />
-            </label>
-            <button type="submit">Add child</button>
-          </form>
-          <ul className="plain-list">
-            {children.map((child) => (
-              <li key={child.id}>
-                {editingId === child.id ? (
-                  <form onSubmit={saveEdit}>
-                    <input
-                      value={editFirstName}
-                      onChange={(event) => setEditFirstName(event.target.value)}
-                      required
-                    />
-                    <input
-                      value={editDisplayName}
-                      onChange={(event) =>
-                        setEditDisplayName(event.target.value)
-                      }
-                      required
-                    />
-                    <input
-                      type="date"
-                      value={editDateOfBirth}
-                      onChange={(event) =>
-                        setEditDateOfBirth(event.target.value)
-                      }
-                      required
-                    />
-                    <button type="submit">Save</button>
-                    <button type="button" onClick={() => setEditingId(null)}>
-                      Cancel
-                    </button>
-                  </form>
-                ) : (
-                  <>
-                    {childLine(child)}
-                    <button type="button" onClick={() => startEdit(child)}>
-                      Edit
-                    </button>
-                    <button type="button" onClick={() => deleteChild(child.id)}>
-                      Delete
-                    </button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-          <button type="button" onClick={onLogOut}>
-            Log out
-          </button>
-        </section>
-      ) : null}
-      {signedInParent ? (
-        <nav className="parent-nav" aria-label="Parent">
-          {[
-            ["home", "Home", "home"],
-            ["explore", "Explore", "search"],
-            ["saved", "Saved", "heart"],
-            ["calendar", "Calendar", "calendar"],
-            ["profile", "Profile", "person"],
-          ].map(([id, label, icon]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={view === id}
-              onClick={() => {
-                setParentView(id);
-                setOpenDetail("");
+            <h1 id="calendar-heading">Calendar</h1>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                setCalendarRequest({
+                  date: calendarDate,
+                  query: calendarQuery.trim(),
+                });
               }}
             >
-              <ParentIcon name={icon} />
-              {label}
+              <label>
+                Date
+                <input
+                  type="date"
+                  value={calendarDate}
+                  onChange={(event) => setCalendarDate(event.target.value)}
+                  required
+                />
+              </label>
+              <label>
+                Search
+                <input
+                  value={calendarQuery}
+                  onChange={(event) => setCalendarQuery(event.target.value)}
+                  placeholder="Sports, park, or event"
+                />
+              </label>
+              <button type="submit">Search</button>
+            </form>
+            {calendarRequest?.date ? (
+              guideRows(
+                [],
+                calendarEvents,
+                calendarNeedle
+                  ? "Nothing matches that search on this date."
+                  : "Nothing on that date yet.",
+                "calendar",
+              )
+            ) : (
+              <p>Choose a date to see events.</p>
+            )}
+          </section>
+        ) : null}
+
+        {!openedItem && view === "profile" ? (
+          <section aria-label="Profile">
+            <h1>Profile</h1>
+            <form onSubmit={addChild}>
+              <label>
+                First name
+                <input
+                  value={firstName}
+                  onChange={(event) => setFirstName(event.target.value)}
+                  required
+                />
+              </label>
+              <label>
+                Display name
+                <input
+                  value={displayName}
+                  onChange={(event) => setDisplayName(event.target.value)}
+                  required
+                />
+              </label>
+              <label>
+                Date of birth
+                <input
+                  type="date"
+                  value={dateOfBirth}
+                  onChange={(event) => setDateOfBirth(event.target.value)}
+                  required
+                />
+              </label>
+              <button type="submit">Add child</button>
+            </form>
+            <ul className="plain-list">
+              {children.map((child) => (
+                <li key={child.id}>
+                  {editingId === child.id ? (
+                    <form onSubmit={saveEdit}>
+                      <input
+                        value={editFirstName}
+                        onChange={(event) =>
+                          setEditFirstName(event.target.value)
+                        }
+                        required
+                      />
+                      <input
+                        value={editDisplayName}
+                        onChange={(event) =>
+                          setEditDisplayName(event.target.value)
+                        }
+                        required
+                      />
+                      <input
+                        type="date"
+                        value={editDateOfBirth}
+                        onChange={(event) =>
+                          setEditDateOfBirth(event.target.value)
+                        }
+                        required
+                      />
+                      <button type="submit">Save</button>
+                      <button type="button" onClick={() => setEditingId(null)}>
+                        Cancel
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      {childLine(child)}
+                      <button type="button" onClick={() => startEdit(child)}>
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteChild(child.id)}
+                      >
+                        Delete
+                      </button>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <button type="button" onClick={onLogOut}>
+              Log out
             </button>
-          ))}
-        </nav>
-      ) : null}
-    </main>
+          </section>
+        ) : null}
+        {signedInParent ? (
+          <nav className="parent-nav" aria-label="Parent">
+            {[
+              ["home", "Home", "home"],
+              ["explore", "Explore", "search"],
+              ["saved", "Saved", "heart"],
+              ["calendar", "Calendar", "calendar"],
+              ["profile", "Profile", "person"],
+            ].map(([id, label, icon]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={view === id}
+                onClick={() => {
+                  if (id === "home") goDashboard();
+                  else {
+                    setParentView(id);
+                    setOpenDetail("");
+                  }
+                }}
+              >
+                <ParentIcon name={icon} />
+                {label}
+              </button>
+            ))}
+          </nav>
+        ) : null}
+      </main>
+    </>
   );
 }

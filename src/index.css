@@ -454,6 +454,39 @@ header.site-header button {
   letter-spacing: -0.03em;
 }
 
+header.site-header .parent-marks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+header.site-header .parent-marks button.icon-button,
+header.site-header .parent-marks button.profile-mark {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  color: #fff;
+  background: transparent;
+  box-shadow: none;
+}
+
+header.site-header .parent-marks button.profile-mark {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+header.site-header .parent-marks svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .site-header button:hover,
 .site-header button:focus-visible {
   color: #fff;
