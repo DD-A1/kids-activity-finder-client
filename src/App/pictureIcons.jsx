@@ -1,8 +1,8 @@
 export function PictureIcon({ name }) {
   const common = {
     viewBox: "0 0 48 48",
-    width: "40",
-    height: "40",
+    width: "56",
+    height: "56",
     "aria-hidden": "true",
     focusable: "false",
   };
@@ -20,12 +20,7 @@ export function PictureIcon({ name }) {
       </svg>
     );
   }
-  if (
-    name === "flask" ||
-    name === "learn" ||
-    name === "education" ||
-    name === "stem"
-  ) {
+  if (name === "flask" || name === "learn" || name === "education") {
     return (
       <svg {...common}>
         <g transform="rotate(-38 24 24)">
@@ -81,7 +76,61 @@ export function PictureIcon({ name }) {
       </svg>
     );
   }
-  if (name === "lion" || name === "attractions" || name === "recreation") {
+  if (name === "robot" || name === "stem") {
+    return (
+      <svg {...common}>
+        <rect x="22" y="5" width="4" height="5" rx="1.4" fill="#7d8b98" />
+        <circle cx="24" cy="4.5" r="2.2" fill="#3d7dff" />
+        <rect
+          x="12"
+          y="10"
+          width="24"
+          height="18"
+          rx="5"
+          fill="#d7e4f2"
+          stroke="#5d6b78"
+          strokeWidth="1.4"
+        />
+        <circle cx="18.5" cy="18" r="2.3" fill="#1c1c1c" />
+        <circle cx="29.5" cy="18" r="2.3" fill="#1c1c1c" />
+        <rect x="18" y="22.5" width="12" height="2.2" rx="1.1" fill="#3d7dff" />
+        <rect
+          x="16"
+          y="29"
+          width="16"
+          height="12"
+          rx="3"
+          fill="#8fb4d9"
+          stroke="#5d6b78"
+          strokeWidth="1.3"
+        />
+        <rect x="20.5" y="32" width="7" height="5" rx="1.2" fill="#e7f4f8" />
+        <rect x="7" y="30" width="8" height="3.2" rx="1.6" fill="#7d8b98" />
+        <rect x="33" y="30" width="8" height="3.2" rx="1.6" fill="#7d8b98" />
+      </svg>
+    );
+  }
+  if (name === "sun" || name === "recreation") {
+    return (
+      <svg {...common}>
+        <circle
+          cx="24"
+          cy="24"
+          r="8"
+          fill="#f6c445"
+          stroke="#e09a16"
+          strokeWidth="1.4"
+        />
+        <path
+          d="M24 6v5.5M24 36.5V42M6 24h5.5M36.5 24H42M10.2 10.2l3.9 3.9M33.9 33.9l3.9 3.9M37.8 10.2l-3.9 3.9M14.1 33.9l-3.9 3.9"
+          stroke="#e09a16"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  if (name === "lion" || name === "attractions") {
     return (
       <svg {...common}>
         <circle cx="16" cy="16" r="4.2" fill="#e08a32" />
@@ -159,14 +208,21 @@ export function PictureIcon({ name }) {
       <circle
         cx="24"
         cy="24"
-        r="16"
-        fill="#fff"
+        r="15.5"
+        fill="#f4f6f8"
         stroke="#1c1c1c"
-        strokeWidth="2"
+        strokeWidth="1.8"
       />
-      <path d="M24 12.2 28.6 18.4 27 25.4 21 25.4 19.4 18.4Z" fill="#1c1c1c" />
+      <path d="M24 13.2 28.8 16.6 27 22.4h-6L19.2 16.6Z" fill="#1c1c1c" />
       <path
-        d="M24 8.2c1.6 3 1.8 5.6.2 8.2M17 12.4c1.8 2.2 2.6 4.6 2 7.2M31 12.4c-1.8 2.2-2.6 4.6-2 7.2M13.5 21.5c2.6.6 4.8.3 6.8-.8M34.5 21.5c-2.6.6-4.8.3-6.8-.8M15 31c2.2-1.4 4.4-1.8 6.6-1.2M33 31c-2.2-1.4-4.4-1.8-6.6-1.2M20.2 38c1-2.2 2.2-3.4 3.8-3.8 1.6.4 2.8 1.6 3.8 3.8"
+        d="M24 8.2v5M19.2 16.6 12.6 14.2M28.8 16.6 35.4 14.2M21 22.4 16.2 28.8M27 22.4 31.8 28.8M24 22.4v8.6"
+        fill="none"
+        stroke="#1c1c1c"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12.4 22.8c2.4 1.4 4 3.4 4.6 6M35.6 22.8c-2.4 1.4-4 3.4-4.6 6M16.4 34.6c2.2 1.6 4.6 2.4 7.6 2.4s5.4-.8 7.6-2.4"
         fill="none"
         stroke="#1c1c1c"
         strokeWidth="1.5"

@@ -31,21 +31,21 @@ const categoryTiles = [
   {
     id: "recreation",
     label: "Recreation",
-    icon: "lion",
+    icon: "sun",
     tone: "recreation",
     line: "lion",
   },
   {
     id: "reading",
-    label: "Reading and literacy",
+    label: "Reading and Literacy",
     icon: "book",
     tone: "reading",
     line: "book",
   },
   {
     id: "stem",
-    label: "STEM and technology",
-    icon: "flask",
+    label: "STEM and Technology",
+    icon: "robot",
     tone: "stem",
     line: "learn",
   },
@@ -101,6 +101,10 @@ function ParentIcon({ name }) {
       "M12 18s-6.2-3.7-6.2-8A3.4 3.4 0 0 1 12 8a3.4 3.4 0 0 1 6.2 2c0 4.3-6.2 8-6.2 8Z",
     person:
       "M12 12a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 12 12ZM6.5 19.2a5.5 5.5 0 0 1 11 0",
+    clock: "M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM12 8v4.5l3 2",
+    dollar:
+      "M12 4.5v15M8.5 8.2c.6-1.4 2-2.2 3.5-2.2 2 0 3.5 1.2 3.5 2.8S14 11.5 12 11.5s-3.5 1.1-3.5 2.7 1.5 2.8 3.5 2.8c1.5 0 2.9-.8 3.5-2.2",
+    pin: "M12 20s6-5.2 6-9a6 6 0 1 0-12 0c0 3.8 6 9 6 9ZM12 11.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z",
     back: "M15 6 9 12l6 6",
     sliders: "M5 7h14M5 12h14M5 17h14M8 7v0M14 12v0M10 17v0",
   };
@@ -133,8 +137,8 @@ const categoryLabel = (item) => {
     SPORTS: "Sports",
     ARTS_AND_CRAFTS: "Arts",
     EDUCATION: "Education",
-    READING_AND_LITERACY: "Reading and literacy",
-    STEM_AND_TECHNOLOGY: "STEM and technology",
+    READING_AND_LITERACY: "Reading and Literacy",
+    STEM_AND_TECHNOLOGY: "STEM and Technology",
     MUSIC: "Music",
     RECREATION: "Recreation",
   };
@@ -204,6 +208,59 @@ const shortLine = (item) => {
   if (!cleaned) return "";
   const sentence = cleaned.split(/(?<=[.!])\s/)[0];
   return sentence.length > 88 ? `${sentence.slice(0, 85).trim()}…` : sentence;
+};
+
+const detailSummary = (item) => {
+  const raw = String(item.short_description || item.description || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const cleaned = raw
+    .replace(/Found on a public page\./gi, "")
+    .replace(/Not published\./gi, "")
+    .replace(/Source:\s*https?:\/\/\S+/gi, "")
+    .replace(/Public image:\s*https?:\/\/\S+/gi, "")
+    .replace(/Page:\s*https?:\/\/\S+/gi, "")
+    .replace(/Price was not listed\./gi, "")
+    .trim();
+  if (!cleaned) return "";
+  return cleaned.length > 320 ? `${cleaned.slice(0, 317).trim()}…` : cleaned;
+};
+
+const clockLabel = (item) => {
+  const start = String(item.start_time || "").trim();
+  const end = String(item.end_time || "").trim();
+  const fromStamp = String(item.start_at || "").match(/T(\d{2}:\d{2})/);
+  const startText = /^\d{2}:\d{2}/.test(start)
+    ? start.slice(0, 5)
+    : fromStamp
+      ? fromStamp[1]
+      : "";
+  const endText = /^\d{2}:\d{2}/.test(end) ? end.slice(0, 5) : "";
+  if (startText && endText) return `${startText}–${endText}`;
+  return startText;
+};
+
+const bookingUrl = (item) => {
+  const raw = String(item.registration_url || item.online_url || "").trim();
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "http:" || parsed.protocol === "https:"
+      ? raw
+      : "";
+  } catch {
+    return "";
+  }
+};
+
+const providerName = (item) => {
+  const nested =
+    item.provider && typeof item.provider === "object" ? item.provider : null;
+  const named =
+    item.provider_display_name ||
+    item.provider_name ||
+    item.organization_name ||
+    (nested ? nested.display_name || nested.name : "");
+  return String(named || "").trim();
 };
 
 const priceAmount = (item) => {
@@ -1019,8 +1076,7 @@ export default function HouseholdPage({
   };
 
   const openListing = (item) => {
-    const key = detailKey(item);
-    setOpenDetail((current) => (current === key ? "" : key));
+    setOpenDetail(detailKey(item));
   };
 
   const chooseTile = (tile) => {
@@ -1084,7 +1140,6 @@ export default function HouseholdPage({
     : "Showing activities";
 
   const renderDetails = (item) => {
-    if (openDetail !== detailKey(item)) return null;
     const isEvent = item.kind === "event";
     const mine = reviewsOf(item).find((review) => review.mine);
     const showReport =
@@ -1111,48 +1166,106 @@ export default function HouseholdPage({
     const reviewPath = isEvent
       ? `/api/events/${item.id}/parent-reviews`
       : `/api/activities/${item.id}/parent-reviews`;
-    const link = (() => {
-      const href = String(
-        item.registration_url || item.online_url || "",
-      ).trim();
-      try {
-        const parsed = new URL(href);
-        return parsed.protocol === "http:" || parsed.protocol === "https:"
-          ? href
-          : "";
-      } catch {
-        return "";
-      }
-    })();
-    const clock = String(item.start_time || item.start_at || "");
-    const clockMatch =
-      clock.match(/T(\d{2}:\d{2})/) || clock.match(/^(\d{2}:\d{2})/);
-    const place = listingPlace(item);
-    const date = listingDate(item);
+    const link = bookingUrl(item);
+    const place = String(item.venue_name || "").trim();
+    const address = [item.address_line_1, item.address_line_2]
+      .map((value) => String(value || "").trim())
+      .filter(Boolean)
+      .join(", ");
+    const date =
+      listingDate(item) || listingDate({ event_date: item.session_date });
+    const time = clockLabel(item);
     const price = priceLabel(item);
     const ages = ageLabel(item);
     const city = cityOf(item);
+    const summary = detailSummary(item);
+    const provider = providerName(item);
+    const saved = savedAlready(item);
     return (
-      <div className="listing-detail">
-        {item.description ? <p>{item.description}</p> : null}
-        {city ? <p>{city}</p> : null}
-        {place ? <p>{place}</p> : null}
-        {date ? <p>{date}</p> : null}
-        {clockMatch ? <p>{clockMatch[1]}</p> : null}
-        {ages ? <p>{ages}</p> : null}
-        {price ? <p>{price}</p> : null}
-        {link ? (
-          <p>
-            <a href={link} target="_blank" rel="noopener noreferrer">
-              Registration
-            </a>
+      <section
+        className="activity-detail"
+        aria-label={item.title || "Activity"}
+      >
+        <button
+          type="button"
+          className="text-link detail-back"
+          onClick={() => setOpenDetail("")}
+        >
+          <ParentIcon name="back" />
+          Back to activities
+        </button>
+        <div className="detail-hero">
+          <ActivityImage activity={item} />
+        </div>
+        <div className="detail-kicker">
+          <span className="detail-category">{categoryLabel(item)}</span>
+          {signedInParent ? (
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => saveItem(item)}
+            >
+              <ParentIcon name="heart" />
+              {saved ? "Saved" : "Save"}
+            </button>
+          ) : null}
+        </div>
+        <h1>{item.title || "Untitled"}</h1>
+        {city ? (
+          <p className="detail-city">
+            <ParentIcon name="pin" />
+            {city}
           </p>
         ) : null}
+        {ages ? <p className="detail-ages">{ages}</p> : null}
+        {summary ? <p className="detail-summary">{summary}</p> : null}
+        {date || time || ages || price ? (
+          <ul className="detail-facts">
+            {date ? (
+              <li>
+                <ParentIcon name="calendar" />
+                <span>{date}</span>
+              </li>
+            ) : null}
+            {time ? (
+              <li>
+                <ParentIcon name="clock" />
+                <span>{time}</span>
+              </li>
+            ) : null}
+            {ages ? (
+              <li>
+                <ParentIcon name="person" />
+                <span>{ages}</span>
+              </li>
+            ) : null}
+            {price ? (
+              <li>
+                <ParentIcon name="dollar" />
+                <span>{price}</span>
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
+        {place || address ? (
+          <div className="detail-place">
+            {place ? <p>{place}</p> : null}
+            {address && address !== place ? <p>{address}</p> : null}
+          </div>
+        ) : null}
+        {provider ? <p className="detail-provider">{provider}</p> : null}
+        {link ? (
+          <a
+            className="detail-book"
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Book This Activity
+          </a>
+        ) : null}
         {signedInParent ? (
-          <>
-            <button type="button" onClick={() => saveItem(item)}>
-              {savedAlready(item) ? "Saved" : "Save"}
-            </button>
+          <div className="listing-detail">
             {!isEvent ? (
               <button
                 type="button"
@@ -1240,9 +1353,9 @@ export default function HouseholdPage({
                 {mine ? "Update review" : "Save review"}
               </button>
             </form>
-          </>
+          </div>
         ) : null}
-      </div>
+      </section>
     );
   };
 
@@ -1272,11 +1385,15 @@ export default function HouseholdPage({
           >
             {item.kind === "event" ? "View event →" : "View activity →"}
           </button>
-          {renderDetails(item)}
         </div>
       </li>
     );
   };
+
+  const openedItem =
+    [...catalog, ...savedRows, ...highlights].find(
+      (item) => detailKey(item) === openDetail,
+    ) || null;
 
   return (
     <main className="parent-home">
@@ -1310,7 +1427,9 @@ export default function HouseholdPage({
         <p className="status-line">{error}</p>
       ) : null}
 
-      {view === "home" ? (
+      {openedItem ? renderDetails(openedItem) : null}
+
+      {!openedItem && view === "home" ? (
         <section className="dashboard" aria-label="Dashboard">
           <h1>Welcome back!</h1>
           {children.length === 0 ? (
@@ -1399,7 +1518,7 @@ export default function HouseholdPage({
         </section>
       ) : null}
 
-      {view === "explore" ? (
+      {!openedItem && view === "explore" ? (
         <section className="explore-page" aria-label="Explore activities">
           <button
             type="button"
@@ -1686,7 +1805,7 @@ export default function HouseholdPage({
         </section>
       ) : null}
 
-      {view === "saved" ? (
+      {!openedItem && view === "saved" ? (
         <section aria-label="Saved">
           <h1>Saved</h1>
           {savedRows.length === 0 ? (
@@ -1697,7 +1816,7 @@ export default function HouseholdPage({
         </section>
       ) : null}
 
-      {view === "calendar" ? (
+      {!openedItem && view === "calendar" ? (
         <section className="calendar-search" aria-labelledby="calendar-heading">
           <h1 id="calendar-heading">Calendar</h1>
           <form
@@ -1743,7 +1862,7 @@ export default function HouseholdPage({
         </section>
       ) : null}
 
-      {view === "profile" ? (
+      {!openedItem && view === "profile" ? (
         <section aria-label="Profile">
           <h1>Profile</h1>
           <form onSubmit={addChild}>

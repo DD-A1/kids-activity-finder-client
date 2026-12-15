@@ -577,14 +577,15 @@ main.public-home {
   gap: 10px;
   width: 100%;
   height: auto;
-  min-height: 118px;
+  min-height: 148px;
   margin: 0;
-  padding: 16px 12px;
+  padding: 18px 12px;
   overflow: visible;
   border-radius: 22px;
   background: #eee8ff;
   color: #2a2458;
   box-shadow: none;
+  font-size: 1.08rem;
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
@@ -614,9 +615,9 @@ main.public-home {
 .public-home .tile-badge {
   display: grid;
   place-items: center;
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
   overflow: visible;
   border-radius: 0;
   background: transparent;
@@ -625,10 +626,10 @@ main.public-home {
 .public-home .tile-badge svg,
 .parent-home button.category-tile svg {
   display: block;
-  width: 40px;
-  height: 40px;
-  max-width: 40px;
-  max-height: 40px;
+  width: 56px;
+  height: 56px;
+  max-width: 56px;
+  max-height: 56px;
 }
 
 .public-home button.category-tile.tone-sports {
@@ -734,6 +735,16 @@ main.public-home {
   color: #0e4d4a;
 }
 
+@media (max-width: 699px) {
+  .parent-home nav.parent-nav {
+    bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+
+  main.parent-home {
+    padding-bottom: calc(164px + env(safe-area-inset-bottom));
+  }
+}
+
 .parent-home nav.parent-nav svg,
 .parent-home .icon-button svg {
   width: 22px;
@@ -756,15 +767,15 @@ main.public-home {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 108px;
+  gap: 10px;
+  min-height: 136px;
   margin: 0;
-  padding: 12px 8px;
+  padding: 14px 8px;
   border-radius: 22px;
   background: #e7f4f8;
   color: #143330;
   box-shadow: none;
-  font-size: 0.82rem;
+  font-size: 1.02rem;
   line-height: 1.2;
   white-space: normal;
 }
@@ -797,6 +808,7 @@ main.public-home {
 .parent-home ul.dash-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 380px));
+  align-items: start;
   justify-content: start;
   gap: 16px;
   margin: 12px 0 0;
@@ -826,9 +838,22 @@ main.public-home {
   border-radius: 16px;
 }
 
+.parent-home li.dash-card.is-open {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 420px;
+}
+
+.parent-home li.dash-card.is-open .listing-media {
+  width: 100%;
+  height: 200px;
+}
+
 .parent-home li.dash-card .listing-copy {
-  align-content: start;
-  justify-items: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
 }
 
 .parent-home li.dash-card .listing-copy strong {
@@ -1162,12 +1187,174 @@ main.public-home {
 }
 
 .parent-home .listing-detail {
-  grid-column: 1 / -1;
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
+  width: 100%;
+  min-width: 0;
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid #d5e0de;
+  overflow-wrap: anywhere;
+}
+
+.parent-home .listing-detail p,
+.parent-home .listing-detail a,
+.parent-home .listing-detail li {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.parent-home .listing-detail ul,
+.parent-home .listing-detail form {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.parent-home .activity-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  width: min(560px, 100%);
+  margin: 8px auto 24px;
+}
+
+.parent-home .activity-detail h1 {
+  margin: 0;
+  color: #241c33;
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+.parent-home .detail-back {
+  color: #6f5b96;
+}
+
+.parent-home .detail-hero {
+  width: 100%;
+  height: 280px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #ece8f7;
+}
+
+.parent-home .detail-hero img,
+.parent-home .detail-hero .listing-placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.parent-home .detail-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.parent-home .detail-category {
+  display: inline-flex;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e7f6ea;
+  color: #2d8a45;
+  font-size: 0.92rem;
+  font-weight: 750;
+}
+
+.parent-home .detail-city,
+.parent-home .detail-ages,
+.parent-home .detail-summary,
+.parent-home .detail-place p,
+.parent-home .detail-provider {
+  margin: 0;
+}
+
+.parent-home .detail-city {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #5c5670;
+}
+
+.parent-home .detail-city svg,
+.parent-home .detail-facts svg,
+.parent-home .detail-kicker svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.parent-home .detail-ages {
+  color: #8a8498;
+}
+
+.parent-home .detail-summary {
+  color: #3a3448;
+  line-height: 1.5;
+}
+
+.parent-home ul.detail-facts {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 16px 0;
+  background: transparent;
+  border-top: 1px solid #e6e1ea;
+  border-bottom: 1px solid #e6e1ea;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.parent-home ul.detail-facts li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #4a4458;
+}
+
+.parent-home .detail-facts svg {
+  color: #7a5ea6;
+}
+
+.parent-home .detail-place p:first-child {
+  color: #241c33;
+  font-weight: 750;
+}
+
+.parent-home .detail-place p + p,
+.parent-home .detail-provider {
+  color: #6d657c;
+}
+
+.parent-home .detail-provider {
+  padding-top: 12px;
+  border-top: 1px solid #e6e1ea;
+}
+
+.parent-home a.detail-book {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: #7a5ea6;
+  color: #fff;
+  box-sizing: border-box;
+  font-weight: 750;
+  text-align: center;
+  text-decoration: none;
 }
 
 main.public-home button.discover-card {

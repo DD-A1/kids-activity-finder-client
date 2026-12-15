@@ -11,18 +11,18 @@ const categories = [
     icon: "palette",
   },
   { code: "MUSIC", label: "Music", tone: "music", icon: "note" },
-  { code: "RECREATION", label: "Recreation", tone: "recreation", icon: "lion" },
+  { code: "RECREATION", label: "Recreation", tone: "recreation", icon: "sun" },
   {
     code: "READING_AND_LITERACY",
-    label: "Reading and literacy",
+    label: "Reading and Literacy",
     tone: "reading",
     icon: "book",
   },
   {
     code: "STEM_AND_TECHNOLOGY",
-    label: "STEM and technology",
+    label: "STEM and Technology",
     tone: "stem",
-    icon: "flask",
+    icon: "robot",
   },
   { code: "CAMPS", label: "Camps", tone: "camps", icon: "tent" },
 ];
