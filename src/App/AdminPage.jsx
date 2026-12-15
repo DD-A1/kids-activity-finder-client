@@ -650,89 +650,93 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
       ) : null}
 
       {canReviewActivities ? (
-        <section className="staff-block">
-          <h2>Waiting for review</h2>
-          <p className="staff-note">
-            Open Preview, then Publish. Nothing here is on the public site yet.
-          </p>
-          <div className="staff-queues">
-            <div>
-              <h3>{`Activities (${activities.length})`}</h3>
-              <ReviewQueue
-                items={activities}
-                viewFor={activityView}
-                queueKey="activity"
-                openKey={openPreview}
-                onOpen={setOpenPreview}
-                onPublish={(id) => reviewActivity(id, "PUBLISHED")}
-                onReject={(id) => reviewActivity(id, "REJECTED")}
-              />
+        <details className="staff-more">
+          <summary>{`Waiting for review (${activities.length + events.length})`}</summary>
+          <section>
+            <p className="staff-note">
+              Open Preview, then Publish. Nothing here is on the public site
+              yet.
+            </p>
+            <div className="staff-queues">
+              <div>
+                <h3>{`Activities (${activities.length})`}</h3>
+                <ReviewQueue
+                  items={activities}
+                  viewFor={activityView}
+                  queueKey="activity"
+                  openKey={openPreview}
+                  onOpen={setOpenPreview}
+                  onPublish={(id) => reviewActivity(id, "PUBLISHED")}
+                  onReject={(id) => reviewActivity(id, "REJECTED")}
+                />
+              </div>
+              <div>
+                <h3>{`Events (${events.length})`}</h3>
+                <ReviewQueue
+                  items={events}
+                  viewFor={eventView}
+                  queueKey="event"
+                  openKey={openPreview}
+                  onOpen={setOpenPreview}
+                  onPublish={(id) => reviewEvent(id, "PUBLISHED")}
+                  onReject={(id) => reviewEvent(id, "REJECTED")}
+                />
+              </div>
             </div>
-            <div>
-              <h3>{`Events (${events.length})`}</h3>
-              <ReviewQueue
-                items={events}
-                viewFor={eventView}
-                queueKey="event"
-                openKey={openPreview}
-                onOpen={setOpenPreview}
-                onPublish={(id) => reviewEvent(id, "PUBLISHED")}
-                onReject={(id) => reviewEvent(id, "REJECTED")}
-              />
-            </div>
-          </div>
-        </section>
+          </section>
+        </details>
       ) : null}
 
       {canManagePublishedEvents ? (
-        <section className="staff-block">
-          <h2>{`Published events (${publishedItems.length})`}</h2>
-          <p className="staff-note">
-            Every published activity and event, including ones saved earlier.
-            Remove from public site sets it to rejected. The row stays.
-          </p>
-          {publishedItems.length === 0 ? (
-            <p>No published activities or events.</p>
-          ) : (
-            <ul className="staff-queue">
-              {publishedItems.map((item) => {
-                const view =
-                  item.kind === "activity"
-                    ? activityView(item)
-                    : eventView(item);
-                const kindLabel =
-                  item.kind === "activity" ? "Activity" : "Event";
-                return (
-                  <li
-                    key={`live-${item.kind}-${item.id}`}
-                    className="staff-queue-item"
-                  >
-                    <div className="staff-queue-row">
-                      <div>
-                        <strong>{view.title}</strong>
-                        <span>{`${kindLabel} · ${view.category}${view.dateLabel ? ` · ${view.dateLabel}` : ""}`}</span>
+        <details className="staff-more">
+          <summary>{`Published (activities and events) · ${publishedItems.length}`}</summary>
+          <section>
+            <p className="staff-note">
+              Every published activity and event, including ones saved earlier.
+              Remove from public site sets it to rejected. The row stays.
+            </p>
+            {publishedItems.length === 0 ? (
+              <p>No published activities or events.</p>
+            ) : (
+              <ul className="staff-queue">
+                {publishedItems.map((item) => {
+                  const view =
+                    item.kind === "activity"
+                      ? activityView(item)
+                      : eventView(item);
+                  const kindLabel =
+                    item.kind === "activity" ? "Activity" : "Event";
+                  return (
+                    <li
+                      key={`live-${item.kind}-${item.id}`}
+                      className="staff-queue-item"
+                    >
+                      <div className="staff-queue-row">
+                        <div>
+                          <strong>{view.title}</strong>
+                          <span>{`${kindLabel} · ${view.category}${view.dateLabel ? ` · ${view.dateLabel}` : ""}`}</span>
+                        </div>
+                        <div className="staff-queue-actions">
+                          <button
+                            type="button"
+                            onClick={() => unpublishListing(item)}
+                          >
+                            Remove from public site
+                          </button>
+                        </div>
                       </div>
-                      <div className="staff-queue-actions">
-                        <button
-                          type="button"
-                          onClick={() => unpublishListing(item)}
-                        >
-                          Remove from public site
-                        </button>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </details>
       ) : null}
 
-      <details className="staff-more">
-        <summary>Reports, providers, and roles</summary>
-
-        {canReviewActivities ? (
+      {canReviewActivities ? (
+        <details className="staff-more">
+          <summary>{`Reports (${reports.length})`}</summary>
           <section>
             <h2>{`Open reports (${reports.length})`}</h2>
             {reports.length === 0 ? <p>No open reports.</p> : null}
@@ -759,9 +763,12 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
               ))}
             </ul>
           </section>
-        ) : null}
+        </details>
+      ) : null}
 
-        {canReviewProviders ? (
+      {canReviewProviders ? (
+        <details className="staff-more">
+          <summary>{`Providers (${providers.length})`}</summary>
           <section>
             <h2>{`Provider applications (${providers.length})`}</h2>
             {providers.length === 0 ? <p>No provider applications.</p> : null}
@@ -786,9 +793,12 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
               ))}
             </ul>
           </section>
-        ) : null}
+        </details>
+      ) : null}
 
-        {canAssignRoles ? (
+      {canAssignRoles ? (
+        <details className="staff-more">
+          <summary>Roles</summary>
           <section>
             <h2>Role assignment</h2>
             <p className="staff-note">
@@ -835,8 +845,8 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
               <p className="staff-note">{`Active roles: ${assignedRoles.join(", ")}.`}</p>
             ) : null}
           </section>
-        ) : null}
-      </details>
+        </details>
+      ) : null}
     </main>
   );
 }

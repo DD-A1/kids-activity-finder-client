@@ -896,13 +896,22 @@ main.staff-home {
 }
 
 .staff-home .staff-more {
-  margin-top: 28px;
+  margin-top: 20px;
+}
+
+.staff-home .staff-more + .staff-more {
+  margin-top: 12px;
 }
 
 .staff-home .staff-more summary {
   cursor: pointer;
   font-weight: 700;
   color: #241b4a;
+  letter-spacing: -0.03em;
+}
+
+.staff-home .staff-more section {
+  margin-top: 10px;
 }
 
 .staff-home .staff-compact {
