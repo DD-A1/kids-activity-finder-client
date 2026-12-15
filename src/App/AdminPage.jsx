@@ -206,24 +206,6 @@ const eventView = (row) => {
   };
 };
 
-const draftView = (item) => {
-  const href = workingLink(item.page_url);
-  const date = dateLabel(item.date);
-  return {
-    title: String(item.title || "Untitled"),
-    category: categoryText(item),
-    imageUrl: item.image_url,
-    imageAlt: item.title,
-    dateLabel: date,
-    dateText: date || "No date on the page.",
-    time: item.time || "Time was not on the page.",
-    age: item.age || "Age was not on the page.",
-    address: item.place || "Address was not on the page.",
-    price: item.price || "Price was not listed.",
-    href,
-  };
-};
-
 function PreviewImage({ view, onReady }) {
   const src = imageSrc(view.imageUrl);
   const [failedSrc, setFailedSrc] = useState("");
@@ -489,7 +471,7 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
     setDraftResult(null);
     setMessage("Searching public pages…");
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 32000);
+    const timer = setTimeout(() => controller.abort(), 50000);
     try {
       const data = await apiRequest("/api/drafts", {
         method: "POST",
