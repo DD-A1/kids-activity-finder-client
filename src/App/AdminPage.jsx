@@ -390,6 +390,7 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
   const [publishedEvents, setPublishedEvents] = useState([]);
   const [reports, setReports] = useState([]);
   const [draftRequest, setDraftRequest] = useState("");
+  const [drafting, setDrafting] = useState(false);
   const [draftResult, setDraftResult] = useState(null);
   const [openPreview, setOpenPreview] = useState("");
   const [roleEmail, setRoleEmail] = useState("");
@@ -482,12 +483,17 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
 
   const submitDraft = async (event) => {
     event.preventDefault();
+    if (drafting) return;
+    setDrafting(true);
     setError("");
-    setMessage("");
     setDraftResult(null);
+    setMessage("Searching public pages…");
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 32000);
     try {
       const data = await apiRequest("/api/drafts", {
         method: "POST",
+        signal: controller.signal,
         body: JSON.stringify({ request: draftRequest }),
       });
       const created =
@@ -501,7 +507,16 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
       );
       if (created > 0) loadQueues();
     } catch (requestError) {
-      setError(requestError.message);
+      const aborted = requestError?.name === "AbortError";
+      setMessage("");
+      setError(
+        aborted
+          ? "The search did not answer. Nothing was saved."
+          : requestError?.message || "Create drafts failed.",
+      );
+    } finally {
+      clearTimeout(timer);
+      setDrafting(false);
     }
   };
 
@@ -629,7 +644,9 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
                 cols={70}
               />
             </label>
-            <button type="submit">Create drafts</button>
+            <button type="submit" disabled={drafting}>
+              {drafting ? "Searching…" : "Create drafts"}
+            </button>
           </form>
           {savedDrafts.length ? (
             <p className="staff-note">
