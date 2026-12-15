@@ -374,6 +374,11 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
   );
   const rank = rankFor(normalizedRoles);
   const canReviewActivities = true;
+  const canManagePublishedEvents =
+    rank >= rankOf.moderator ||
+    normalizedRoles.includes("moderator") ||
+    normalizedRoles.includes("admin") ||
+    normalizedRoles.includes("super_admin");
   const canReviewProviders =
     rank >= rankOf.admin || normalizedRoles.includes("super_admin");
   const canAssignRoles =
@@ -381,6 +386,7 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
   const [providers, setProviders] = useState([]);
   const [activities, setActivities] = useState([]);
   const [events, setEvents] = useState([]);
+  const [publishedEvents, setPublishedEvents] = useState([]);
   const [reports, setReports] = useState([]);
   const [draftRequest, setDraftRequest] = useState("");
   const [draftResult, setDraftResult] = useState(null);
@@ -406,6 +412,11 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
         .catch((requestError) => setError(requestError.message));
       apiRequest("/api/reports")
         .then((data) => setReports(data.reports || []))
+        .catch((requestError) => setError(requestError.message));
+    }
+    if (canManagePublishedEvents) {
+      apiRequest("/api/events/live")
+        .then((data) => setPublishedEvents(data.events || []))
         .catch((requestError) => setError(requestError.message));
     }
   };
@@ -547,6 +558,18 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
     }
   };
 
+  const unpublishEvent = async (eventId) => {
+    setError("");
+    setMessage("");
+    try {
+      await apiRequest(`/api/events/${eventId}/unpublish`, { method: "PATCH" });
+      setMessage("Event removed from the public site.");
+      loadQueues();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
+
   const savedDrafts = [
     ...(draftResult?.activities || []).map((item) => ({
       ...item,
@@ -578,11 +601,10 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
         <section>
           <h2>Search for activities and events</h2>
           <p className="staff-note">
-            Ask for child-friendly activities and events in a city and state.
-            Public pages are saved in Waiting for review and are not published.
-            Date, time, age, and price stay blank when the page does not state
-            them. A missing photo uses a public image of that place when one
-            exists. No paid search key is required.
+            Looks for up to 30 new children’s activities or events in the
+            category and place you type. Keeps only complete rows (category,
+            date, time, age, address, price, link, picture) and skips pending,
+            published, and rejected ones.
           </p>
           <form onSubmit={submitDraft}>
             <label>
@@ -661,6 +683,41 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
               />
             </div>
           </div>
+        </section>
+      ) : null}
+
+      {canManagePublishedEvents ? (
+        <section>
+          <h2>{`Published events (${publishedEvents.length})`}</h2>
+          <p className="staff-note">
+            These events are on the public site. Remove from public site sets
+            the event to rejected. The row stays, and the event leaves the
+            public site.
+          </p>
+          {publishedEvents.length === 0 ? <p>No published events.</p> : null}
+          <ul className="staff-queue">
+            {publishedEvents.map((item) => {
+              const view = eventView(item);
+              return (
+                <li key={`live-${item.id}`} className="staff-queue-item">
+                  <div className="staff-queue-row">
+                    <div>
+                      <strong>{view.title}</strong>
+                      <span>{`${view.category}${view.dateLabel ? ` · ${view.dateLabel}` : ""}`}</span>
+                    </div>
+                    <div className="staff-queue-actions">
+                      <button
+                        type="button"
+                        onClick={() => unpublishEvent(item.id)}
+                      >
+                        Remove from public site
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       ) : null}
 
