@@ -48,33 +48,49 @@ const normalizeRoles = (value) =>
 const isStaff = (roles) =>
   roles.some((role) => (staffRank[role] ?? 0) >= staffRank.moderator);
 
+const emptyAccess = { roles: [], workspace: false };
+
+const accessFrom = (data) => {
+  const nextRoles = normalizeRoles(data && data.roles);
+  return {
+    roles: nextRoles,
+    workspace: Boolean(data && data.workspace) || isStaff(nextRoles),
+  };
+};
+
 export default function App() {
   const [token, setToken] = useState(readToken);
   const [audience, setAudience] = useState(null);
   const [screen, setScreen] = useState(() => (readToken() ? "app" : "home"));
-  const [roles, setRoles] = useState([]);
-  const [workspace, setWorkspace] = useState(false);
+  const [accessToken, setAccessToken] = useState(token);
+  const [access, setAccess] = useState(emptyAccess);
   const [exploreRequest, setExploreRequest] = useState(emptySearch);
   const [browsing, setBrowsing] = useState(false);
   const [accountMode, setAccountMode] = useState("login");
 
-  useEffect(() => {
-    if (!token) {
-      setRoles([]);
-      setWorkspace(false);
-      return;
-    }
+  if (token !== accessToken) {
+    setAccessToken(token);
+    setAccess(emptyAccess);
+  }
 
+  const roles = token ? access.roles : [];
+  const workspace = token ? access.workspace : false;
+
+  useEffect(() => {
+    if (!token) return undefined;
+
+    let ignore = false;
     apiRequest("/api/providers/access")
       .then((data) => {
-        const nextRoles = normalizeRoles(data.roles);
-        setRoles(nextRoles);
-        setWorkspace(Boolean(data.workspace) || isStaff(nextRoles));
+        if (!ignore) setAccess(accessFrom(data));
       })
       .catch(() => {
-        setRoles([]);
-        setWorkspace(false);
+        if (!ignore) setAccess(emptyAccess);
       });
+
+    return () => {
+      ignore = true;
+    };
   }, [token]);
 
   const goHome = () => {
@@ -86,6 +102,18 @@ export default function App() {
   const chooseAudience = (nextAudience) => {
     setAudience(nextAudience);
     setScreen(token ? "app" : "account");
+  };
+
+  const goProviderSetup = () => {
+    setAccountMode("register");
+    setAudience("provider");
+    setScreen("account");
+  };
+
+  const goProviderSignIn = () => {
+    setAccountMode("login");
+    setAudience("provider");
+    setScreen("account");
   };
 
   const goExplore = (request = {}) => {
@@ -101,7 +129,7 @@ export default function App() {
       categoryCode: String(source.categoryCode || "").trim(),
     });
     setBrowsing(true);
-    setScreen("household");
+    setScreen(token ? "app" : "household");
   };
 
   const goSignIn = () => {
@@ -163,6 +191,8 @@ export default function App() {
         onSignIn={goSignIn}
         onHome={goHome}
         onChoose={chooseAudience}
+        onProviderSetup={goProviderSetup}
+        onProviderSignIn={goProviderSignIn}
       />
     );
   }
@@ -201,7 +231,7 @@ export default function App() {
 
   return (
     <>
-      {header}
+      {token && screen !== "household" ? null : header}
       {household}
     </>
   );

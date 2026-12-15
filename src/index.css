@@ -1420,17 +1420,75 @@ main.public-home button.discover-card span {
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.35);
 }
 
-.public-home .provider-entry {
+.public-home .provider-welcome {
+  display: grid;
+  gap: 12px;
   margin-top: 28px;
+  padding: 22px 20px 18px;
+  background: #e7f6f2;
+  border-radius: 24px;
+  color: #143330;
 }
 
-.public-home .provider-entry button {
+.public-home .provider-welcome .provider-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: none;
+  margin: 0;
+  color: #7aa39e;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.public-home .provider-welcome .provider-kicker svg {
+  flex: 0 0 auto;
+  color: #0e4d4a;
+}
+
+.public-home .provider-welcome h2 {
+  margin: 0;
+  color: #0e4d4a;
+  font-size: 1.55rem;
+  line-height: 1.2;
+}
+
+.public-home .provider-welcome p {
+  max-width: none;
+  margin: 0;
+  color: #3d5c58;
+  font-size: 1.02rem;
+  line-height: 1.45;
+}
+
+.public-home .provider-welcome button.provider-setup {
+  width: 100%;
+  margin-top: 6px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #0e4d4a;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+.public-home .provider-welcome .provider-signin {
+  color: #0e4d4a;
+  text-align: center;
+}
+
+.public-home .provider-welcome .provider-signin button {
+  display: inline;
+  width: auto;
+  margin: 0;
   padding: 0;
   background: transparent;
-  color: #5c6e6c;
+  color: #0e4d4a;
   border-radius: 0;
-  font-weight: 650;
+  font: inherit;
+  font-weight: 750;
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .site-header button:focus-visible,

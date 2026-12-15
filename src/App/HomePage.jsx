@@ -63,7 +63,14 @@ export function SiteHeader({ onHome, onExplore, onSignIn }) {
   );
 }
 
-export default function HomePage({ onExplore, onSignIn, onHome, onChoose }) {
+export default function HomePage({
+  onExplore,
+  onSignIn,
+  onHome,
+  onChoose,
+  onProviderSetup,
+  onProviderSignIn,
+}) {
   const [place, setPlace] = useState("");
   const [query, setQuery] = useState("");
 
@@ -169,12 +176,62 @@ export default function HomePage({ onExplore, onSignIn, onHome, onChoose }) {
           </button>
         </section>
 
-        {onChoose ? (
-          <p className="provider-entry">
-            <button type="button" onClick={() => onChoose("provider")}>
-              Provider sign in
+        {onChoose || onProviderSetup || onProviderSignIn ? (
+          <section className="provider-welcome" aria-label="Activity providers">
+            <p className="provider-kicker">
+              <svg
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5.2v-5.2H10.2V21H5a1 1 0 0 1-1-1v-9.5Z"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M9.2 21v-5.2h5.6V21"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                />
+              </svg>
+              Are you an activity provider?
+            </p>
+            <h2>Bring your business to ZenGoPlay!</h2>
+            <p>
+              Create your provider profile, showcase your activities, and
+              connect with families looking for their next adventure.
+            </p>
+            <button
+              type="button"
+              className="provider-setup"
+              onClick={
+                typeof onProviderSetup === "function"
+                  ? onProviderSetup
+                  : () => onChoose("provider")
+              }
+            >
+              Set Up Your Business
             </button>
-          </p>
+            <p className="provider-signin">
+              Already a provider?{" "}
+              <button
+                type="button"
+                onClick={
+                  typeof onProviderSignIn === "function"
+                    ? onProviderSignIn
+                    : () => onChoose("provider")
+                }
+              >
+                Sign in here.
+              </button>
+            </p>
+          </section>
         ) : null}
       </main>
     </>
