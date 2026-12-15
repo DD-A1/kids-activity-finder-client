@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { API_URL, apiRequest } from "./api.js";
+import { PictureIcon } from "./pictureIcons.jsx";
 
 const reviewsOf = (item) => (Array.isArray(item.reviews) ? item.reviews : []);
 
@@ -10,40 +11,60 @@ const activityImageSrc = (activity) => {
   return "";
 };
 
-const parentTiles = [
-  { id: "sports", label: "Sports", icon: "ball", tone: "sports" },
-  { id: "arts", label: "Arts", icon: "palette", tone: "arts" },
-  { id: "learning", label: "Learning", icon: "learn", tone: "learning" },
-  { id: "camps", label: "Camps", icon: "tent", tone: "camps" },
-  { id: "music", label: "Music", icon: "note", tone: "music" },
+const categoryTiles = [
+  { id: "sports", label: "Sports", icon: "ball", tone: "sports", line: "ball" },
   {
-    id: "attractions",
-    label: "Attractions",
-    icon: "lion",
-    tone: "attractions",
+    id: "education",
+    label: "Education",
+    icon: "flask",
+    tone: "education",
+    line: "learn",
   },
-  { id: "events", label: "Events", icon: "party", tone: "events" },
-  { id: "outdoors", label: "Outdoors", icon: "tree", tone: "outdoors" },
+  {
+    id: "arts",
+    label: "Arts and crafts",
+    icon: "palette",
+    tone: "arts",
+    line: "palette",
+  },
+  { id: "music", label: "Music", icon: "note", tone: "music", line: "note" },
+  {
+    id: "recreation",
+    label: "Recreation",
+    icon: "lion",
+    tone: "recreation",
+    line: "lion",
+  },
+  {
+    id: "reading",
+    label: "Reading and literacy",
+    icon: "book",
+    tone: "reading",
+    line: "book",
+  },
+  {
+    id: "stem",
+    label: "STEM and technology",
+    icon: "flask",
+    tone: "stem",
+    line: "learn",
+  },
+  { id: "camps", label: "Camps", icon: "tent", tone: "camps", line: "tent" },
 ];
 
-const exploreTiles = [
-  { id: "sports", label: "Sports", icon: "trophy" },
-  { id: "arts", label: "Arts", icon: "palette" },
-  { id: "learning", label: "Learning", icon: "book" },
-  { id: "camps", label: "Camps", icon: "tent" },
-  { id: "music", label: "Music", icon: "note" },
-  { id: "outdoors", label: "Outdoors", icon: "tree" },
-  { id: "attractions", label: "Attractions", icon: "ticket" },
-  { id: "events", label: "Events", icon: "calendar" },
+const ageBands = [
+  { id: "0-2", label: "0–2", min: 0, max: 35 },
+  { id: "3-5", label: "3–5", min: 36, max: 71 },
+  { id: "6-8", label: "6–8", min: 72, max: 107 },
+  { id: "9-12", label: "9–12", min: 108, max: 155 },
+  { id: "13-17", label: "13–17", min: 156, max: 215 },
 ];
 
 const codeForTile = {
   sports: "SPORTS",
-  arts: "ARTS_AND_CRAFTS",
-  learning: "EDUCATION",
   education: "EDUCATION",
+  arts: "ARTS_AND_CRAFTS",
   music: "MUSIC",
-  attractions: "RECREATION",
   recreation: "RECREATION",
   reading: "READING_AND_LITERACY",
   stem: "STEM_AND_TECHNOLOGY",
@@ -111,11 +132,11 @@ const categoryLabel = (item) => {
   const names = {
     SPORTS: "Sports",
     ARTS_AND_CRAFTS: "Arts",
-    EDUCATION: "Learning",
-    READING_AND_LITERACY: "Learning",
-    STEM_AND_TECHNOLOGY: "Learning",
+    EDUCATION: "Education",
+    READING_AND_LITERACY: "Reading and literacy",
+    STEM_AND_TECHNOLOGY: "STEM and technology",
     MUSIC: "Music",
-    RECREATION: "Attractions",
+    RECREATION: "Recreation",
   };
   return (
     names[item.category_code] ||
@@ -223,9 +244,6 @@ const matchesTile = (item, tile) => {
   if (!tile) return true;
   const text = listingText(item);
   if (tile === "camps") return /\bcamps?\b/i.test(text);
-  if (tile === "events") return item.kind === "event";
-  if (tile === "outdoors")
-    return /\boutdoor|\bpark\b|\bgarden\b|\btrail\b|\bplayground\b/i.test(text);
   const code = codeForTile[tile];
   if (!code) return false;
   return item.category_code === code;
@@ -287,6 +305,26 @@ const uniqueById = (rows) => {
     seen.add(row.id);
     return true;
   });
+};
+
+const itemAgeSpan = (item) => {
+  const minimum = item.minimum_age_months;
+  const maximum = item.maximum_age_months;
+  const hasRange =
+    (minimum !== null && minimum !== undefined) ||
+    (maximum !== null && maximum !== undefined);
+  if (hasRange) {
+    const start =
+      minimum === null || minimum === undefined ? 0 : Number(minimum);
+    const end =
+      maximum === null || maximum === undefined ? 215 : Number(maximum);
+    return [start, end];
+  }
+  const text = `${item.short_description || ""} ${item.description || ""}`;
+  const span = text.match(/\bAges?\s+(\d+)\s+through\s+(\d+)\s+years/i);
+  if (span) return [Number(span[1]) * 12, Number(span[2]) * 12 + 11];
+  if (/\ball ages\b/i.test(text)) return [0, 215];
+  return null;
 };
 
 const matchesAge = (activity, months) => {
@@ -354,19 +392,6 @@ const listingPrice = (item) => {
   return `$${item.price_amount}`;
 };
 
-function PlaceMap({ place }) {
-  const query = String(place || "").trim();
-  if (!query) return null;
-  return (
-    <iframe
-      className="place-map"
-      title={`Map of ${query}`}
-      src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&output=embed`}
-      loading="lazy"
-    />
-  );
-}
-
 const eventPageUrl = (item) => {
   if (!item || !Object.prototype.hasOwnProperty.call(item, "event_date"))
     return "";
@@ -419,18 +444,6 @@ function ListingCard({ item, actions }) {
     </li>
   );
 }
-
-const fillDraft = (current, items, field) => {
-  const next = { ...current };
-  for (const item of items) {
-    if (next[item.id] !== undefined) continue;
-    const mine = reviewsOf(item).find((review) => review.mine);
-    if (!mine) continue;
-    next[item.id] =
-      field === "rating" ? String(mine.rating) : mine.review_text || "";
-  }
-  return next;
-};
 
 function ReportForm({ reason, text, onReason, onText, onSubmit, onClose }) {
   return (
@@ -493,20 +506,9 @@ export default function HouseholdPage({
   const [editFirstName, setEditFirstName] = useState("");
   const [editDisplayName, setEditDisplayName] = useState("");
   const [editDateOfBirth, setEditDateOfBirth] = useState("");
-  const [activities, setActivities] = useState([]);
-  const [events, setEvents] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [section, setSection] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [ageValue, setAgeValue] = useState("");
-  const [ageUnit, setAgeUnit] = useState("years");
   const [location, setLocation] = useState(initialLocation);
-  const appliedHomeSearch = useRef(false);
-  const [places, setPlaces] = useState([]);
   const [byCategory, setByCategory] = useState({});
-  const [allActivities, setAllActivities] = useState([]);
-  const [nearActivities, setNearActivities] = useState([]);
-  const [nearEvents, setNearEvents] = useState([]);
   const [favorites, setFavorites] = useState([]);
   const [eventFavorites, setEventFavorites] = useState([]);
   const [listVersion, setListVersion] = useState(0);
@@ -532,19 +534,49 @@ export default function HouseholdPage({
   );
   const [exploreQuery, setExploreQuery] = useState(initialQuery);
   const [dashQuery, setDashQuery] = useState("");
-  const [exploreTile, setExploreTile] = useState("");
+  const [exploreTile, setExploreTile] = useState(
+    initialCategoryCode === "CAMPS" ? "camps" : "",
+  );
+  const [appliedCategoryCode, setAppliedCategoryCode] = useState(
+    !initialCategoryCode || initialCategoryCode === "CAMPS"
+      ? initialCategoryCode
+      : "",
+  );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [openDetail, setOpenDetail] = useState("");
   const [filters, setFilters] = useState({
     childId: "",
+    ageBand: "",
+    categories: [],
     date: "",
     customDate: "",
     distance: "",
     price: "",
-    setting: "",
-    type: "",
+    indoor: true,
+    outdoor: true,
+    oneTime: true,
+    recurring: true,
     sort: "recommended",
   });
+
+  if (
+    initialCategoryCode &&
+    initialCategoryCode !== "CAMPS" &&
+    appliedCategoryCode !== initialCategoryCode &&
+    categories.length > 0
+  ) {
+    setAppliedCategoryCode(initialCategoryCode);
+    const match = categories.find(
+      (category) => category.category_code === initialCategoryCode,
+    );
+    if (!match) {
+      setUnmatchedCategory(true);
+    } else {
+      setUnmatchedCategory(false);
+      setExploreTile(match.category_code);
+      setParentView("explore");
+    }
+  }
 
   useEffect(() => {
     apiRequest("/api/activities/categories")
@@ -567,42 +599,6 @@ export default function HouseholdPage({
       .catch((requestError) => setError(requestError.message));
     return undefined;
   }, [signedInParent]);
-
-  useEffect(() => {
-    if (appliedHomeSearch.current) return;
-    const place = String(initialLocation || "").trim();
-    const query = String(initialQuery || "").trim();
-    if (initialCategoryCode) {
-      if (categories.length === 0) return;
-      const match = categories.find(
-        (category) => category.category_code === initialCategoryCode,
-      );
-      appliedHomeSearch.current = true;
-      setSection("activities");
-      if (!match) {
-        setUnmatchedCategory(true);
-        setCategoryId("");
-        return;
-      }
-      setUnmatchedCategory(false);
-      setCategoryId(String(match.id));
-      setExploreTile(match.category_code);
-      setParentView("explore");
-      return;
-    }
-    if (browse || query || place) {
-      appliedHomeSearch.current = true;
-      setUnmatchedCategory(false);
-      setSection("all");
-      setParentView("explore");
-    }
-  }, [browse, initialCategoryCode, initialQuery, initialLocation, categories]);
-
-  useEffect(() => {
-    apiRequest("/api/activities/published")
-      .then((data) => setAllActivities(data.activities || []))
-      .catch((requestError) => setError(requestError.message));
-  }, [listVersion]);
 
   useEffect(() => {
     if (categories.length === 0) return undefined;
@@ -633,101 +629,6 @@ export default function HouseholdPage({
       cancelled = true;
     };
   }, [categories, listVersion]);
-
-  useEffect(() => {
-    const place = location.trim();
-    if (!place) {
-      setNearActivities([]);
-      setNearEvents([]);
-      return undefined;
-    }
-    let cancelled = false;
-    const params = new URLSearchParams();
-    params.set("location", place);
-    Promise.all([
-      apiRequest(`/api/activities/published?${params.toString()}`),
-      ...categories.map((category) =>
-        apiRequest(
-          `/api/events/published?category_id=${category.id}&${params.toString()}`,
-        ),
-      ),
-    ])
-      .then(([activityData, ...eventGroups]) => {
-        if (cancelled) return;
-        setNearActivities(activityData.activities || []);
-        setNearEvents(
-          uniqueById(eventGroups.flatMap((group) => group.events || [])),
-        );
-      })
-      .catch((requestError) => {
-        if (!cancelled) setError(requestError.message);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [location, categories, listVersion]);
-
-  useEffect(() => {
-    if (section === "events") return;
-    const params = new URLSearchParams();
-    const ageMonths =
-      ageValue === ""
-        ? ""
-        : String(
-            ageUnit === "years" ? Number(ageValue) * 12 : Number(ageValue),
-          );
-    if (categoryId) params.set("category_id", categoryId);
-    if (ageMonths !== "" && !Number.isNaN(Number(ageMonths)))
-      params.set("age_months", ageMonths);
-    if (location.trim()) params.set("location", location.trim());
-    apiRequest(`/api/activities/published?${params.toString()}`)
-      .then((data) => {
-        const next = data.activities || [];
-        setActivities(next);
-        setRatings((current) => fillDraft(current, next, "rating"));
-        setComments((current) => fillDraft(current, next, "review_text"));
-      })
-      .catch((requestError) => setError(requestError.message));
-  }, [section, categoryId, ageValue, ageUnit, location, listVersion]);
-
-  useEffect(() => {
-    if (section !== "events" || !categoryId) {
-      setEvents([]);
-      return;
-    }
-    const params = new URLSearchParams();
-    const ageMonths =
-      ageValue === ""
-        ? ""
-        : String(
-            ageUnit === "years" ? Number(ageValue) * 12 : Number(ageValue),
-          );
-    params.set("category_id", categoryId);
-    if (ageMonths !== "" && !Number.isNaN(Number(ageMonths)))
-      params.set("age_months", ageMonths);
-    if (location.trim()) params.set("location", location.trim());
-    apiRequest(`/api/events/published?${params.toString()}`)
-      .then((data) => {
-        const next = data.events || [];
-        setEvents(next);
-        setEventRatings((current) => fillDraft(current, next, "rating"));
-        setEventComments((current) => fillDraft(current, next, "review_text"));
-      })
-      .catch((requestError) => setError(requestError.message));
-  }, [section, categoryId, ageValue, ageUnit, location, listVersion]);
-
-  useEffect(() => {
-    const query = location.trim();
-    if (query.length < 2) {
-      setPlaces([]);
-      return;
-    }
-    const path =
-      section === "events" ? "/api/events/places" : "/api/activities/places";
-    apiRequest(`${path}?q=${encodeURIComponent(query)}`)
-      .then((data) => setPlaces(data.places || []))
-      .catch(() => setPlaces([]));
-  }, [location, section]);
 
   const addChild = async (event) => {
     event.preventDefault();
@@ -990,6 +891,15 @@ export default function HouseholdPage({
     return false;
   };
 
+  const ageBandMatches = (item) => {
+    if (!filters.ageBand) return true;
+    const band = ageBands.find((row) => row.id === filters.ageBand);
+    if (!band) return true;
+    const span = itemAgeSpan(item);
+    if (!span) return false;
+    return span[1] >= band.min && span[0] <= band.max;
+  };
+
   const dateMatches = (item) => {
     if (!filters.date) return true;
     const date = String(item.event_date || "").slice(0, 10);
@@ -1014,8 +924,18 @@ export default function HouseholdPage({
     return true;
   };
 
+  const activeCategories = filters.categories.length
+    ? filters.categories
+    : exploreTile
+      ? [exploreTile]
+      : [];
+
   const exploreRows = catalog.filter((item) => {
-    if (!matchesTile(item, exploreTile)) return false;
+    if (
+      activeCategories.length &&
+      !activeCategories.some((tile) => matchesTile(item, tile))
+    )
+      return false;
     if (searchNeedle) {
       const haystack =
         `${listingText(item)} ${categoryLabel(item)} ${cityOf(item)}`.toLowerCase();
@@ -1026,11 +946,19 @@ export default function HouseholdPage({
         `${listingText(item)} ${item.address_line_2 || ""}`.toLowerCase();
       if (!haystack.includes(placeNeedle)) return false;
     }
-    if (!dateMatches(item) || !priceMatches(item) || !ageMatches(item))
+    if (
+      !dateMatches(item) ||
+      !priceMatches(item) ||
+      !ageMatches(item) ||
+      !ageBandMatches(item)
+    )
       return false;
-    if (filters.setting && settingOf(item) !== filters.setting) return false;
-    if (filters.type === "event" && item.kind !== "event") return false;
-    if (filters.type === "recurring" && item.kind !== "activity") return false;
+    const setting = settingOf(item);
+    if (!filters.indoor && !filters.outdoor) return false;
+    if (!filters.indoor && setting === "indoor") return false;
+    if (!filters.outdoor && setting === "outdoor") return false;
+    if (!filters.oneTime && item.kind === "event") return false;
+    if (!filters.recurring && item.kind === "activity") return false;
     return true;
   });
   if (filters.sort === "price") {
@@ -1097,6 +1025,7 @@ export default function HouseholdPage({
 
   const chooseTile = (tile) => {
     setExploreTile(tile);
+    setFilters((current) => ({ ...current, categories: tile ? [tile] : [] }));
     setUnmatchedCategory(false);
     setOpenDetail("");
     setParentView("explore");
@@ -1104,6 +1033,39 @@ export default function HouseholdPage({
 
   const setFilter = (name, value) => {
     setFilters((current) => ({ ...current, [name]: value }));
+  };
+
+  const checkedCategories = () => {
+    if (filters.categories.length) return filters.categories;
+    const fromTile = categoryTiles.find((tile) => tileOn(tile.id));
+    return fromTile ? [fromTile.id] : [];
+  };
+
+  const toggleSheetCategory = (id) => {
+    const currentIds = checkedCategories();
+    const categories = currentIds.includes(id)
+      ? currentIds.filter((item) => item !== id)
+      : [...currentIds, id];
+    setFilters((current) => ({ ...current, categories }));
+    setExploreTile(categories.length === 1 ? categories[0] : "");
+  };
+
+  const resetFilters = () => {
+    setExploreTile("");
+    setFilters((current) => ({
+      childId: "",
+      ageBand: "",
+      categories: [],
+      date: "",
+      customDate: "",
+      distance: "",
+      price: "",
+      indoor: true,
+      outdoor: true,
+      oneTime: true,
+      recurring: true,
+      sort: current.sort,
+    }));
   };
 
   const profileMark = (() => {
@@ -1132,8 +1094,16 @@ export default function HouseholdPage({
         reportTarget.id === item.id) ||
         (reportTarget.type === "review" &&
           reviewsOf(item).some((review) => review.id === reportTarget.id)));
-    const ratingValue = isEvent ? eventRatings[item.id] : ratings[item.id];
-    const commentValue = isEvent ? eventComments[item.id] : comments[item.id];
+    const storedRating = isEvent ? eventRatings[item.id] : ratings[item.id];
+    const storedComment = isEvent ? eventComments[item.id] : comments[item.id];
+    const ratingValue =
+      storedRating !== undefined
+        ? storedRating
+        : mine
+          ? String(mine.rating)
+          : "";
+    const commentValue =
+      storedComment !== undefined ? storedComment : mine?.review_text || "";
     const attestedValue = isEvent ? eventAttested[item.id] : attested[item.id];
     const setRating = isEvent ? setEventRatings : setRatings;
     const setComment = isEvent ? setEventComments : setComments;
@@ -1308,38 +1278,6 @@ export default function HouseholdPage({
     );
   };
 
-  const exploreRow = (item) => {
-    const meta = [categoryLabel(item), ageLabel(item)]
-      .filter(Boolean)
-      .join(" · ");
-    const city = cityOf(item);
-    const price = priceLabel(item);
-    return (
-      <li className="explore-row" key={detailKey(item)}>
-        <div className="listing-media">
-          <ActivityImage activity={item} />
-        </div>
-        <div className="listing-copy">
-          {meta ? <span className="explore-meta">{meta}</span> : null}
-          {city ? <span className="listing-place">{city}</span> : null}
-          {price ? <span className="explore-price">{price}</span> : null}
-          {signedInParent ? (
-            <button
-              type="button"
-              className="save-link"
-              onClick={() => saveItem(item)}
-            >
-              <ParentIcon name="heart" />
-              {savedAlready(item)
-                ? "Saved"
-                : `Save ${item.kind === "event" ? "event" : "activity"}`}
-            </button>
-          ) : null}
-        </div>
-      </li>
-    );
-  };
-
   return (
     <main className="parent-home">
       <div className="parent-top">
@@ -1365,30 +1303,6 @@ export default function HouseholdPage({
           </div>
         ) : null}
       </div>
-      {signedInParent ? (
-        <nav className="parent-nav" aria-label="Parent">
-          {[
-            ["home", "Home", "home"],
-            ["explore", "Explore", "search"],
-            ["saved", "Saved", "heart"],
-            ["calendar", "Calendar", "calendar"],
-            ["profile", "Profile", "person"],
-          ].map(([id, label, icon]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={view === id}
-              onClick={() => {
-                setParentView(id);
-                setOpenDetail("");
-              }}
-            >
-              <ParentIcon name={icon} />
-              {label}
-            </button>
-          ))}
-        </nav>
-      ) : null}
       {message ? <p className="status-line">{message}</p> : null}
       {authRequired ? (
         <AccountPrompt onSignIn={onSignIn} onCreateAccount={onCreateAccount} />
@@ -1465,14 +1379,14 @@ export default function HouseholdPage({
             </button>
           </div>
           <div className="parent-tiles">
-            {parentTiles.map((tile) => (
+            {categoryTiles.map((tile) => (
               <button
                 key={tile.id}
                 type="button"
                 className={`category-tile tone-${tile.tone}`}
                 onClick={() => chooseTile(tile.id)}
               >
-                <ParentIcon name={tile.icon} />
+                <PictureIcon name={tile.icon} />
                 {tile.label}
               </button>
             ))}
@@ -1515,23 +1429,27 @@ export default function HouseholdPage({
             <button
               type="button"
               className="text-link"
-              onClick={() => setExploreTile("")}
+              onClick={() => chooseTile("")}
             >
               All categories
             </button>
           </div>
           <div className="parent-tiles explore-tiles">
-            {exploreTiles.map((tile) => (
+            {categoryTiles.map((tile) => (
               <button
                 key={tile.id}
                 type="button"
-                className="category-tile"
+                className={`category-tile tone-${tile.tone}`}
                 aria-pressed={tileOn(tile.id)}
                 onClick={() =>
-                  setExploreTile(exploreTile === tile.id ? "" : tile.id)
+                  chooseTile(
+                    tileOn(tile.id) && activeCategories.length <= 1
+                      ? ""
+                      : tile.id,
+                  )
                 }
               >
-                <ParentIcon name={tile.icon} />
+                <PictureIcon name={tile.icon} />
                 {tile.label}
               </button>
             ))}
@@ -1548,93 +1466,121 @@ export default function HouseholdPage({
             </button>
           </div>
           {filtersOpen ? (
-            <form
-              className="filter-panel"
-              onSubmit={(event) => event.preventDefault()}
+            <div
+              className="filter-sheet-backdrop"
+              onClick={() => setFiltersOpen(false)}
             >
-              <fieldset>
-                <legend>Child&apos;s age</legend>
-                {children.length === 0 ? (
-                  <p>Add a child on Profile to filter by age.</p>
-                ) : (
-                  <div className="chip-row">
-                    <button
-                      type="button"
-                      aria-pressed={filters.childId === ""}
-                      onClick={() => setFilter("childId", "")}
-                    >
-                      Any age
-                    </button>
-                    {children.map((child) => (
-                      <button
-                        key={child.id}
-                        type="button"
-                        aria-pressed={
-                          String(filters.childId) === String(child.id)
-                        }
-                        onClick={() => setFilter("childId", String(child.id))}
-                      >
-                        {childLine(child)}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </fieldset>
-              <fieldset>
-                <legend>Category</legend>
-                <div className="chip-row">
+              <form
+                className="filter-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="filter-sheet-title"
+                tabIndex={-1}
+                autoFocus
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setFiltersOpen(false);
+                }}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setFiltersOpen(false);
+                }}
+              >
+                <header className="filter-sheet-head">
+                  <h2 id="filter-sheet-title">Filters</h2>
                   <button
                     type="button"
-                    aria-pressed={exploreTile === ""}
-                    onClick={() => setExploreTile("")}
+                    className="text-link"
+                    onClick={resetFilters}
                   >
-                    Any
+                    Reset all
                   </button>
-                  {categories.map((category) => (
+                </header>
+                <label className="sheet-select">
+                  <span className="visually-hidden">Child</span>
+                  <select
+                    value={filters.childId}
+                    onChange={(event) =>
+                      setFilter("childId", event.target.value)
+                    }
+                  >
+                    <option value="">All children</option>
+                    {children.map((child) => (
+                      <option key={child.id} value={String(child.id)}>
+                        {childLine(child)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="age-pills" role="group" aria-label="Age">
+                  {ageBands.map((band) => (
                     <button
-                      key={category.id}
+                      key={band.id}
                       type="button"
-                      aria-pressed={
-                        exploreTile === category.category_code ||
-                        codeForTile[exploreTile] === category.category_code
+                      className="age-pill"
+                      aria-pressed={filters.ageBand === band.id}
+                      onClick={() =>
+                        setFilter(
+                          "ageBand",
+                          filters.ageBand === band.id ? "" : band.id,
+                        )
                       }
-                      onClick={() => setExploreTile(category.category_code)}
                     >
-                      {category.category_name}
+                      {band.label}
                     </button>
                   ))}
-                  <button
-                    type="button"
-                    aria-pressed={exploreTile === "camps"}
-                    onClick={() => setExploreTile("camps")}
-                  >
-                    Camps
-                  </button>
                 </div>
-              </fieldset>
-              <fieldset>
-                <legend>Date</legend>
-                <div className="chip-row">
+                <div
+                  className="sheet-checks"
+                  role="group"
+                  aria-label="Categories"
+                >
+                  {categoryTiles.map((tile) => (
+                    <label key={tile.id} className="sheet-check">
+                      <input
+                        type="checkbox"
+                        checked={checkedCategories().includes(tile.id)}
+                        onChange={() => toggleSheetCategory(tile.id)}
+                      />
+                      <ParentIcon name={tile.line} />
+                      <span>{tile.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="sheet-texts" role="group" aria-label="Date">
                   {[
-                    ["", "Any date"],
                     ["today", "Today"],
                     ["tomorrow", "Tomorrow"],
                     ["weekend", "This weekend"],
-                    ["custom", "Custom"],
                   ].map(([value, label]) => (
                     <button
-                      key={label}
+                      key={value}
                       type="button"
                       aria-pressed={filters.date === value}
-                      onClick={() => setFilter("date", value)}
+                      onClick={() =>
+                        setFilter("date", filters.date === value ? "" : value)
+                      }
                     >
                       {label}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    className="sheet-dates"
+                    aria-pressed={filters.date === "custom"}
+                    onClick={() =>
+                      setFilter(
+                        "date",
+                        filters.date === "custom" ? "" : "custom",
+                      )
+                    }
+                  >
+                    Choose dates
+                  </button>
                 </div>
                 {filters.date === "custom" ? (
-                  <label>
-                    Custom date
+                  <label className="sheet-date-field">
+                    <span className="visually-hidden">Choose dates</span>
                     <input
                       type="date"
                       value={filters.customDate}
@@ -1644,115 +1590,73 @@ export default function HouseholdPage({
                     />
                   </label>
                 ) : null}
-              </fieldset>
-              <fieldset>
-                <legend>Distance</legend>
-                <label>
-                  Place
-                  <input
-                    value={location}
-                    onChange={(event) => setLocation(event.target.value)}
-                    placeholder="City, ZIP, or address"
-                  />
+                <label className="sheet-select">
+                  <span className="visually-hidden">Distance</span>
+                  <select
+                    value={filters.distance}
+                    onChange={(event) =>
+                      setFilter("distance", event.target.value)
+                    }
+                  >
+                    <option value="">Any distance</option>
+                    <option value="5">Within 5 miles</option>
+                    <option value="10">Within 10 miles</option>
+                    <option value="25">Within 25 miles</option>
+                    <option value="50">Within 50 miles</option>
+                  </select>
                 </label>
-                {places.length > 0 ? (
-                  <ul className="place-list">
-                    {places.map((place) => (
-                      <li key={place}>
-                        <button
-                          type="button"
-                          onClick={() => setLocation(place)}
-                        >
-                          {place}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                <div className="chip-row">
-                  {["5", "10", "25", "50"].map((miles) => (
-                    <button
-                      key={miles}
-                      type="button"
-                      aria-pressed={filters.distance === miles}
-                      onClick={() =>
-                        setFilter(
-                          "distance",
-                          filters.distance === miles ? "" : miles,
-                        )
-                      }
-                    >
-                      {miles} miles
-                    </button>
-                  ))}
-                </div>
-                {filters.distance ? (
-                  <p>
-                    Listings do not include miles. A place you type narrows the
-                    list.
-                  </p>
-                ) : null}
-              </fieldset>
-              <fieldset>
-                <legend>Price</legend>
-                <div className="chip-row">
+                <div className="sheet-texts" role="group" aria-label="Price">
                   {[
-                    ["", "Any price"],
                     ["free", "Free"],
                     ["under-25", "Under $25"],
                     ["25-50", "$25–$50"],
                     ["50-plus", "$50+"],
                   ].map(([value, label]) => (
                     <button
-                      key={label}
+                      key={value}
                       type="button"
                       aria-pressed={filters.price === value}
-                      onClick={() => setFilter("price", value)}
+                      onClick={() =>
+                        setFilter("price", filters.price === value ? "" : value)
+                      }
                     >
                       {label}
                     </button>
                   ))}
                 </div>
-              </fieldset>
-              <fieldset>
-                <legend>Setting</legend>
-                <div className="chip-row">
+                <div className="sheet-toggles">
                   {[
-                    ["", "Any setting"],
-                    ["indoor", "Indoor"],
-                    ["outdoor", "Outdoor"],
-                  ].map(([value, label]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      aria-pressed={filters.setting === value}
-                      onClick={() => setFilter("setting", value)}
-                    >
-                      {label}
-                    </button>
+                    ["indoor", "Indoor activities"],
+                    ["outdoor", "Outdoor activities"],
+                    ["oneTime", "One-time events"],
+                    ["recurring", "Recurring classes"],
+                  ].map(([name, label]) => (
+                    <label key={name} className="sheet-toggle">
+                      <span>{label}</span>
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={filters[name]}
+                        onChange={(event) =>
+                          setFilter(name, event.target.checked)
+                        }
+                      />
+                    </label>
                   ))}
                 </div>
-              </fieldset>
-              <fieldset>
-                <legend>Type</legend>
-                <div className="chip-row">
-                  {[
-                    ["", "Any type"],
-                    ["event", "One-time event"],
-                    ["recurring", "Recurring"],
-                  ].map(([value, label]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      aria-pressed={filters.type === value}
-                      onClick={() => setFilter("type", value)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-            </form>
+                <button type="submit" className="sheet-show">
+                  Show {exploreRows.length}{" "}
+                  {exploreRows.length === 1 ? "activity" : "activities"}
+                </button>
+                <button
+                  type="button"
+                  className="text-link sheet-clear"
+                  onClick={resetFilters}
+                >
+                  Clear filters
+                </button>
+              </form>
+            </div>
           ) : null}
           <div className="result-head">
             <p>{showingLabel}</p>
@@ -1771,7 +1675,7 @@ export default function HouseholdPage({
           {exploreRows.length === 0 ? (
             <p>Nothing matches these filters.</p>
           ) : (
-            <ul className="explore-list">{exploreRows.map(exploreRow)}</ul>
+            <ul className="dash-list">{exploreRows.map(dashCard)}</ul>
           )}
           {!signedInParent && !authRequired ? (
             <AccountPrompt
@@ -1788,7 +1692,7 @@ export default function HouseholdPage({
           {savedRows.length === 0 ? (
             <p>Nothing saved yet.</p>
           ) : (
-            <ul className="explore-list">{savedRows.map(exploreRow)}</ul>
+            <ul className="dash-list">{savedRows.map(dashCard)}</ul>
           )}
         </section>
       ) : null}
@@ -1918,6 +1822,30 @@ export default function HouseholdPage({
             Log out
           </button>
         </section>
+      ) : null}
+      {signedInParent ? (
+        <nav className="parent-nav" aria-label="Parent">
+          {[
+            ["home", "Home", "home"],
+            ["explore", "Explore", "search"],
+            ["saved", "Saved", "heart"],
+            ["calendar", "Calendar", "calendar"],
+            ["profile", "Profile", "person"],
+          ].map(([id, label, icon]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={view === id}
+              onClick={() => {
+                setParentView(id);
+                setOpenDetail("");
+              }}
+            >
+              <ParentIcon name={icon} />
+              {label}
+            </button>
+          ))}
+        </nav>
       ) : null}
     </main>
   );

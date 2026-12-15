@@ -1,17 +1,30 @@
 import { useState } from "react";
+import { PictureIcon } from "./pictureIcons.jsx";
 
 const categories = [
-  { code: "SPORTS", label: "Sports", tone: "sports" },
-  { code: "EDUCATION", label: "Education", tone: "education" },
-  { code: "ARTS_AND_CRAFTS", label: "Arts and Crafts", tone: "arts" },
-  { code: "MUSIC", label: "Music", tone: "music" },
-  { code: "RECREATION", label: "Recreation", tone: "recreation" },
+  { code: "SPORTS", label: "Sports", tone: "sports", icon: "ball" },
+  { code: "EDUCATION", label: "Education", tone: "education", icon: "flask" },
+  {
+    code: "ARTS_AND_CRAFTS",
+    label: "Arts and crafts",
+    tone: "arts",
+    icon: "palette",
+  },
+  { code: "MUSIC", label: "Music", tone: "music", icon: "note" },
+  { code: "RECREATION", label: "Recreation", tone: "recreation", icon: "lion" },
   {
     code: "READING_AND_LITERACY",
-    label: "Reading and Literacy",
+    label: "Reading and literacy",
     tone: "reading",
+    icon: "book",
   },
-  { code: "STEM_AND_TECHNOLOGY", label: "STEM and Technology", tone: "stem" },
+  {
+    code: "STEM_AND_TECHNOLOGY",
+    label: "STEM and technology",
+    tone: "stem",
+    icon: "flask",
+  },
+  { code: "CAMPS", label: "Camps", tone: "camps", icon: "tent" },
 ];
 
 function Glyph({ children }) {
@@ -28,29 +41,8 @@ function Glyph({ children }) {
   );
 }
 
-const categoryIcon = {
-  sports:
-    "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 0v16M4.6 9.2h14.8M4.6 14.8h14.8",
-  education: "M9 4h6v6l-3 2-3-2V4ZM8 18h8M10 18v-3M14 18v-3",
-  arts: "M12 4.5a7.5 7.5 0 1 0 0 15h1.5a1.7 1.7 0 0 0 0-3.4H12a2 2 0 0 1-1.8-2.6A6.2 6.2 0 0 1 12 4.5Z",
-  music:
-    "M9 17.5V7l10-2v10.2M6.8 17.5a2.2 2.2 0 1 0 .1 0M16.8 15.2a2.2 2.2 0 1 0 .1 0",
-  recreation:
-    "M12 8.5a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4ZM8.2 8.2 6.2 6.6M15.8 8.2 17.8 6.6M8.2 15.8 6.2 17.4M15.8 15.8 17.8 17.4M12 5.2V3.5M12 18.8V20.5",
-  reading:
-    "M12 6.2C10.6 5 8.8 4.4 5 4.4v13.2c3.8 0 5.6.6 7 1.8 1.4-1.2 3.2-1.8 7-1.8V4.4c-3.8 0-5.6.6-7 1.8ZM12 6.2v13.2",
-  stem: "M10 3.5h4M12 3.5v3.2M9.2 8.2h5.6l1.2 11.2a2 2 0 0 1-2 2.1h-4a2 2 0 0 1-2-2.1l1.2-11.2Z",
-  search: "M11 6.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM15 15l4 4",
-  person:
-    "M12 12a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 12 12ZM6.5 19.2a5.5 5.5 0 0 1 11 0",
-};
-
-function CategoryGlyph({ tone }) {
-  return (
-    <Glyph>
-      <path d={categoryIcon[tone] || categoryIcon.stem} />
-    </Glyph>
-  );
+function CategoryGlyph({ name }) {
+  return <PictureIcon name={name} />;
 }
 
 export function SiteHeader({ onHome, onExplore, onSignIn }) {
@@ -61,15 +53,9 @@ export function SiteHeader({ onHome, onExplore, onSignIn }) {
       </button>
       <nav className="site-nav" aria-label="Primary">
         <button type="button" onClick={onExplore}>
-          <Glyph>
-            <path d={categoryIcon.search} />
-          </Glyph>
           Explore
         </button>
         <button type="button" onClick={onSignIn}>
-          <Glyph>
-            <path d={categoryIcon.person} />
-          </Glyph>
           Sign In
         </button>
       </nav>
@@ -152,7 +138,7 @@ export default function HomePage({ onExplore, onSignIn, onHome, onChoose }) {
                 onClick={() => explore(category.code)}
               >
                 <span className="tile-badge">
-                  <CategoryGlyph tone={category.tone} />
+                  <CategoryGlyph name={category.icon} />
                 </span>
                 <span className="tile-label">{category.label}</span>
               </button>
