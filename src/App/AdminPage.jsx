@@ -386,6 +386,7 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
   const [providers, setProviders] = useState([]);
   const [activities, setActivities] = useState([]);
   const [events, setEvents] = useState([]);
+  const [publishedActivities, setPublishedActivities] = useState([]);
   const [publishedEvents, setPublishedEvents] = useState([]);
   const [reports, setReports] = useState([]);
   const [draftRequest, setDraftRequest] = useState("");
@@ -415,6 +416,9 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
         .catch((requestError) => setError(requestError.message));
     }
     if (canManagePublishedEvents) {
+      apiRequest("/api/activities/live")
+        .then((data) => setPublishedActivities(data.activities || []))
+        .catch((requestError) => setError(requestError.message));
       apiRequest("/api/events/live")
         .then((data) => setPublishedEvents(data.events || []))
         .catch((requestError) => setError(requestError.message));
@@ -558,12 +562,16 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
     }
   };
 
-  const unpublishEvent = async (eventId) => {
+  const unpublishListing = async (item) => {
     setError("");
     setMessage("");
+    const path =
+      item.kind === "activity"
+        ? `/api/activities/${item.id}/unpublish`
+        : `/api/events/${item.id}/unpublish`;
     try {
-      await apiRequest(`/api/events/${eventId}/unpublish`, { method: "PATCH" });
-      setMessage("Event removed from the public site.");
+      await apiRequest(path, { method: "PATCH" });
+      setMessage("Removed from the public site.");
       loadQueues();
     } catch (requestError) {
       setError(requestError.message);
@@ -577,6 +585,12 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
     })),
     ...(draftResult?.events || []).map((item) => ({ ...item, kind: "event" })),
   ];
+  const publishedItems = [
+    ...publishedActivities.map((item) => ({ ...item, kind: "activity" })),
+    ...publishedEvents.map((item) => ({ ...item, kind: "event" })),
+  ].sort((left, right) =>
+    String(left.title || "").localeCompare(String(right.title || "")),
+  );
 
   return (
     <main className="staff-home">
@@ -598,12 +612,11 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
       {error ? <p>{error}</p> : null}
 
       {canReviewActivities ? (
-        <section>
-          <h2>Search for activities and events</h2>
+        <section className="staff-block">
+          <h2>Search</h2>
           <p className="staff-note">
             Looks for up to 30 new children’s activities or events in the
-            category and place you type. Keeps only complete rows (category,
-            date, time, age, address, price, link, picture) and skips pending,
+            category and place you type. Keeps complete rows and skips pending,
             published, and rejected ones.
           </p>
           <form onSubmit={submitDraft}>
@@ -612,36 +625,22 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
               <textarea
                 value={draftRequest}
                 onChange={(event) => setDraftRequest(event.target.value)}
-                rows={4}
+                rows={3}
                 cols={70}
               />
             </label>
             <button type="submit">Create drafts</button>
           </form>
-          {draftResult?.limit ? (
-            <p className="staff-note">{draftResult.limit}</p>
-          ) : null}
           {savedDrafts.length ? (
-            <>
-              <p className="staff-note">
-                Saved for review. These are not published. Publish from Waiting
-                for review after the preview is open.
-              </p>
-              <ul className="staff-saved">
-                {savedDrafts.map((item) => (
-                  <li key={`${item.kind}-${item.id}`}>
-                    <ParentPreview view={draftView(item)} />
-                  </li>
-                ))}
-              </ul>
-            </>
+            <p className="staff-note">
+              {`Saved ${savedDrafts.length} for review. Publish them under Waiting for review.`}
+            </p>
           ) : null}
           {draftResult?.skipped?.length ? (
-            <ul>
+            <ul className="staff-compact">
               {draftResult.skipped.map((item) => (
                 <li key={`skipped-${item.kind}-${item.title}`}>
-                  {String(item.title || "").toUpperCase()}
-                  {` · ${item.reason}`}
+                  {`${item.title} · ${item.reason}`}
                 </li>
               ))}
             </ul>
@@ -650,12 +649,10 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
       ) : null}
 
       {canReviewActivities ? (
-        <section>
+        <section className="staff-block">
           <h2>Waiting for review</h2>
           <p className="staff-note">
-            Drafts from the search above land here. Open Preview to see the
-            parent card: title, category, image, date, time, age, address,
-            price, and link. Publish is on that card.
+            Open Preview, then Publish. Nothing here is on the public site yet.
           </p>
           <div className="staff-queues">
             <div>
@@ -687,144 +684,158 @@ export default function AdminPage({ roles, onHome, onLogOut }) {
       ) : null}
 
       {canManagePublishedEvents ? (
-        <section>
-          <h2>{`Published events (${publishedEvents.length})`}</h2>
+        <section className="staff-block">
+          <h2>{`Published events (${publishedItems.length})`}</h2>
           <p className="staff-note">
-            These events are on the public site. Remove from public site sets
-            the event to rejected. The row stays, and the event leaves the
-            public site.
+            Every published activity and event, including ones saved earlier.
+            Remove from public site sets it to rejected. The row stays.
           </p>
-          {publishedEvents.length === 0 ? <p>No published events.</p> : null}
-          <ul className="staff-queue">
-            {publishedEvents.map((item) => {
-              const view = eventView(item);
-              return (
-                <li key={`live-${item.id}`} className="staff-queue-item">
-                  <div className="staff-queue-row">
-                    <div>
-                      <strong>{view.title}</strong>
-                      <span>{`${view.category}${view.dateLabel ? ` · ${view.dateLabel}` : ""}`}</span>
+          {publishedItems.length === 0 ? (
+            <p>No published activities or events.</p>
+          ) : (
+            <ul className="staff-queue">
+              {publishedItems.map((item) => {
+                const view =
+                  item.kind === "activity"
+                    ? activityView(item)
+                    : eventView(item);
+                const kindLabel =
+                  item.kind === "activity" ? "Activity" : "Event";
+                return (
+                  <li
+                    key={`live-${item.kind}-${item.id}`}
+                    className="staff-queue-item"
+                  >
+                    <div className="staff-queue-row">
+                      <div>
+                        <strong>{view.title}</strong>
+                        <span>{`${kindLabel} · ${view.category}${view.dateLabel ? ` · ${view.dateLabel}` : ""}`}</span>
+                      </div>
+                      <div className="staff-queue-actions">
+                        <button
+                          type="button"
+                          onClick={() => unpublishListing(item)}
+                        >
+                          Remove from public site
+                        </button>
+                      </div>
                     </div>
-                    <div className="staff-queue-actions">
-                      <button
-                        type="button"
-                        onClick={() => unpublishEvent(item.id)}
-                      >
-                        Remove from public site
-                      </button>
-                    </div>
-                  </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ) : null}
+
+      <details className="staff-more">
+        <summary>Reports, providers, and roles</summary>
+
+        {canReviewActivities ? (
+          <section>
+            <h2>{`Open reports (${reports.length})`}</h2>
+            {reports.length === 0 ? <p>No open reports.</p> : null}
+            <ul>
+              {reports.map((report) => (
+                <li key={report.id}>
+                  {String(
+                    report.activity_title || report.event_title || "Listing",
+                  ).toUpperCase()}
+                  {` · ${report.reason_code}`}
+                  {report.description ? ` · ${report.description}` : ""}
+                  {report.review ? (
+                    <span>
+                      {` Reported review: ${report.review.rating} out of 5. ${report.review.review_text || ""}`}
+                    </span>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => markReportReviewed(report.id)}
+                  >
+                    Mark reviewed
+                  </button>
                 </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
-      {canReviewActivities ? (
-        <section>
-          <h2>{`Open reports (${reports.length})`}</h2>
-          {reports.length === 0 ? <p>No open reports.</p> : null}
-          <ul>
-            {reports.map((report) => (
-              <li key={report.id}>
-                {String(
-                  report.activity_title || report.event_title || "Listing",
-                ).toUpperCase()}
-                {` · ${report.reason_code}`}
-                {report.description ? ` · ${report.description}` : ""}
-                {report.review ? (
-                  <span>
-                    {` Reported review: ${report.review.rating} out of 5. ${report.review.review_text || ""}`}
-                  </span>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => markReportReviewed(report.id)}
-                >
-                  Mark reviewed
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+        {canReviewProviders ? (
+          <section>
+            <h2>{`Provider applications (${providers.length})`}</h2>
+            {providers.length === 0 ? <p>No provider applications.</p> : null}
+            <ul>
+              {providers.map((provider) => (
+                <li key={provider.id}>
+                  {String(provider.display_name || "").toUpperCase()} (
+                  {provider.contact_email || provider.contact_phone})
+                  <button
+                    type="button"
+                    onClick={() => reviewProvider(provider.id, "APPROVED")}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => reviewProvider(provider.id, "REJECTED")}
+                  >
+                    Reject
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
-      {canReviewProviders ? (
-        <section>
-          <h2>{`Provider applications (${providers.length})`}</h2>
-          {providers.length === 0 ? <p>No provider applications.</p> : null}
-          <ul>
-            {providers.map((provider) => (
-              <li key={provider.id}>
-                {String(provider.display_name || "").toUpperCase()} (
-                {provider.contact_email || provider.contact_phone})
-                <button
-                  type="button"
-                  onClick={() => reviewProvider(provider.id, "APPROVED")}
+        {canAssignRoles ? (
+          <section>
+            <h2>Role assignment</h2>
+            <p className="staff-note">
+              Super admin only. Enter an account email, choose a role, then
+              grant or revoke it. Parent stays until you revoke it here.
+            </p>
+            <form onSubmit={assignRole}>
+              <label>
+                Email
+                <input
+                  type="email"
+                  value={roleEmail}
+                  onChange={(event) => setRoleEmail(event.target.value)}
+                  autoComplete="off"
+                  required
+                />
+              </label>
+              <label>
+                Role
+                <select
+                  value={roleCode}
+                  onChange={(event) => setRoleCode(event.target.value)}
                 >
-                  Approve
+                  {roleChoices.map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="staff-actions">
+                <button type="submit" value="grant">
+                  Grant
                 </button>
-                <button
-                  type="button"
-                  onClick={() => reviewProvider(provider.id, "REJECTED")}
-                >
-                  Reject
+                <button type="submit" value="revoke">
+                  Revoke
                 </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {canAssignRoles ? (
-        <section>
-          <h2>Role assignment</h2>
-          <p className="staff-note">
-            Super admin only. Enter an account email, choose a role, then grant
-            or revoke it. Parent stays until you revoke it here.
-          </p>
-          <form onSubmit={assignRole}>
-            <label>
-              Email
-              <input
-                type="email"
-                value={roleEmail}
-                onChange={(event) => setRoleEmail(event.target.value)}
-                autoComplete="off"
-                required
-              />
-            </label>
-            <label>
-              Role
-              <select
-                value={roleCode}
-                onChange={(event) => setRoleCode(event.target.value)}
-              >
-                {roleChoices.map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="staff-actions">
-              <button type="submit" value="grant">
-                Grant
-              </button>
-              <button type="submit" value="revoke">
-                Revoke
-              </button>
-              <button type="button" onClick={lookupRoles}>
-                Show roles
-              </button>
-            </div>
-          </form>
-          {assignedRoles.length ? (
-            <p className="staff-note">{`Active roles: ${assignedRoles.join(", ")}.`}</p>
-          ) : null}
-        </section>
-      ) : null}
+                <button type="button" onClick={lookupRoles}>
+                  Show roles
+                </button>
+              </div>
+            </form>
+            {assignedRoles.length ? (
+              <p className="staff-note">{`Active roles: ${assignedRoles.join(", ")}.`}</p>
+            ) : null}
+          </section>
+        ) : null}
+      </details>
     </main>
   );
 }
