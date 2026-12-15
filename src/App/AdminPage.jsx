@@ -148,6 +148,7 @@ const priceText = (row) => {
     row.price_amount !== undefined &&
     row.price_amount !== ""
   ) {
+    if (Number(row.price_amount) === 0) return "Free";
     return `$${row.price_amount}`;
   }
   if (row.is_free === true) return "Free";
