@@ -45,6 +45,19 @@ function CategoryGlyph({ name }) {
   return <PictureIcon name={name} />;
 }
 
+function PlaceMap({ place }) {
+  const query = String(place || "").trim();
+  if (!query) return null;
+  // maps.google.com?q=&output=embed redirects with X-Frame-Options: SAMEORIGIN, so the frame stays blank.
+  return (
+    <iframe
+      className="place-map"
+      title={`Map of ${query}`}
+      src={`https://www.google.com/maps/embed?origin=mfe&pb=!1m2!2m1!1s${encodeURIComponent(query)}`}
+    />
+  );
+}
+
 export function SiteHeader({ onHome, onExplore, onSignIn }) {
   return (
     <header className="site-header">
@@ -129,6 +142,7 @@ export default function HomePage({
               Search
             </button>
           </form>
+          <PlaceMap place={place} />
         </section>
 
         <section

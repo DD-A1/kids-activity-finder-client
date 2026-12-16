@@ -529,6 +529,19 @@ function ReportForm({ reason, text, onReason, onText, onSubmit, onClose }) {
   );
 }
 
+function PlaceMap({ place }) {
+  const query = String(place || "").trim();
+  if (!query) return null;
+  // maps.google.com?q=&output=embed redirects with X-Frame-Options: SAMEORIGIN, so the frame stays blank.
+  return (
+    <iframe
+      className="place-map"
+      title={`Map of ${query}`}
+      src={`https://www.google.com/maps/embed?origin=mfe&pb=!1m2!2m1!1s${encodeURIComponent(query)}`}
+    />
+  );
+}
+
 function AccountPrompt({ onSignIn, onCreateAccount }) {
   return (
     <p className="guest-prompt">
@@ -1513,6 +1526,11 @@ export default function HouseholdPage({
               </div>
               <button type="submit">Search</button>
             </form>
+            {location.trim() ? (
+              <PlaceMap place={location} />
+            ) : (
+              <p>Add a city, ZIP, or address.</p>
+            )}
             <div className="section-head">
               <h2>Explore categories</h2>
               <button
@@ -1806,6 +1824,7 @@ export default function HouseholdPage({
                 </form>
               </div>
             ) : null}
+            <PlaceMap place={location} />
             <div className="result-head">
               <p>{showingLabel}</p>
               <label>

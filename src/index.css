@@ -222,7 +222,8 @@ main.parent-home {
   box-shadow: none;
 }
 
-.parent-home iframe.place-map {
+.parent-home iframe.place-map,
+.public-home iframe.place-map {
   display: block;
   width: 100%;
   max-width: 640px;
